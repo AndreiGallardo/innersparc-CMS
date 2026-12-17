@@ -1,0 +1,4314 @@
+      <!-- ══ Commissions Tab (simplified) ══ -->
+      <div id="page-commissions" class="page">
+        <div class="section-header horizontal-scroll-pin">
+          <div>
+            <h2>Commission Register</h2>
+            <p>Commission breakdown per transaction</p>
+          </div>
+          <div class="year-selector">
+            <label>📅 Year:</label>
+            <select id="comm-year" onchange="loadCommissions()"></select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Commission Ledger</h3>
+            <div class="search-bar" style="width:240px;max-width:100%;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search…" oninput="filterTable('comm-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reservation Date</th>
+                    <th>Sales Agent</th>
+                    <th>Developer</th>
+                    <th>Unit ID</th>
+                    <th>Computed TSP</th>
+                    <th>Dev Comm Rate</th>
+                    <th>Company Gross Comm</th>
+                    <th>Net VAT</th>
+                    <th>Withholding Tax (Company)</th>
+                    <th>Company Net Comm</th>
+                    <th>Agent Comm Rate</th>
+                    <th>Agent Gross Comm</th>
+                    <th>VAT Share (Agent)</th>
+                    <th>Withholding Tax (Agent)</th>
+                    <th>Agent Net Comm</th>
+                  </tr>
+                </thead>
+                <tbody id="comm-body">
+                  <tr><td colspan="15" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+<!-- Commission Slip Modal -->
+<div class="modal-overlay" id="modal-slip">
+  <div class="modal" style="max-width:900px;">
+    <div class="modal-head">
+      <h3 id="slip-modal-title">🧾 Commission Slip</h3>
+      <button class="modal-close" onclick="closeModal('modal-slip')">✕</button>
+    </div>
+    <div class="modal-body" id="slip-content"></div>
+    <div class="modal-foot no-print" id="slip-modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-slip')">Close</button>
+      <button class="btn btn-sm btn-outline" onclick="editCommissionSlip()" style="margin-right: auto;">✏️ Edit</button>
+      <button class="btn btn-primary" onclick="downloadSlipAsPDF()">📄 Download PDF</button>
+      <button class="btn btn-green" onclick="downloadSlipAsJPG()">🖼️ Download JPG</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Commission Slip Modal -->
+<div class="modal-overlay" id="modal-slip-editor">
+  <div class="modal" style="max-width: 1100px;">
+    <div class="modal-head">
+      <h3>📝 Edit Commission Slip</h3>
+      <button class="modal-close" onclick="closeModal('modal-slip-editor')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Toggle: Agent vs Management -->
+      <div style="display: flex; gap: 12px; margin-bottom: 16px; background: var(--gray-100); padding: 6px; border-radius: 8px; width: fit-content;">
+        <button class="btn btn-sm" id="slip-toggle-agent" onclick="setSlipLevel('agent')" style="background: var(--blue); color: white; border: none; padding: 6px 20px; border-radius: 6px; font-weight: 700;">Agent Level</button>
+        <button class="btn btn-sm" id="slip-toggle-management" onclick="setSlipLevel('management')" style="background: transparent; color: var(--gray-600); border: none; padding: 6px 20px; border-radius: 6px; font-weight: 600;">Management Level</button>
+      </div>
+      
+      <!-- AGENT LEVEL VIEW -->
+      <div id="slip-agent-view">
+        <div style="max-height: 60vh; overflow-y: auto; padding-right: 8px;">
+          
+          <!-- Agent fields - top section -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+            <div class="form-group">
+              <label>Release Date</label>
+              <input type="text" id="agent-edit-release-date" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Sale ID</label>
+              <input type="text" id="agent-edit-sale-id" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Agent Name</label>
+              <input type="text" id="agent-edit-agent" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Buyer Name</label>
+              <input type="text" id="agent-edit-buyer" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Unit ID</label>
+              <input type="text" id="agent-edit-unit" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Developer Name</label>
+              <input type="text" id="agent-edit-developer" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Project Name</label>
+              <input type="text" id="agent-edit-project" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Total Contract Price</label>
+              <input type="text" id="agent-edit-tcp" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" />
+            </div>
+            <div class="form-group">
+              <label>Commission Rate (%)</label>
+              <input type="text" id="agent-edit-comm-rate" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" oninput="updateAgentTotalRow()" />
+            </div>
+          </div>
+          
+          <!-- Agent Table - 2 rows (SA + Total) -->
+          <div style="margin-top: 12px; border: 1px solid var(--gray-200); border-radius: 8px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px;" id="agent-table">
+              <thead>
+                <tr style="background-color: #0062aa; color: #ffffff;">
+                  <th style="padding: 8px 6px; text-align: left; min-width: 80px;">Position</th>
+                  <th style="padding: 8px 6px; text-align: left; min-width: 120px;">Particulars</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 80px;">Comm Rate (%)</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">Gross Commission</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 80px;">WT Rate (%)</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">Withholding Tax</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">Net Commission</th>
+                </tr>
+              </thead>
+              <tbody id="agent-table-body">
+                <!-- Rows will be inserted here by JavaScript -->
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="form-group" style="margin-top: 16px; grid-column: span 2;">
+            <label>Prepared By</label>
+            <input type="text" id="agent-edit-prepared-by" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+          </div>
+          
+          <div class="form-group" style="margin-top: 8px; grid-column: span 2;">
+            <label>Checked By</label>
+            <input type="text" id="agent-edit-checked-by" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+          </div>
+          
+        </div>
+      </div>
+      
+      <!-- MANAGEMENT LEVEL VIEW -->
+      <div id="slip-management-view" style="display: none;">
+        <div style="max-height: 60vh; overflow-y: auto; padding-right: 8px;">
+          
+          <!-- Management fields - top section with condensed layout -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+            <div class="form-group">
+              <label>Release Date</label>
+              <input type="text" id="mgmt-edit-release-date" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Sale ID</label>
+              <input type="text" id="mgmt-edit-sale-id" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Agent Name</label>
+              <input type="text" id="mgmt-edit-agent" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Buyer Name</label>
+              <input type="text" id="mgmt-edit-buyer" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Unit ID</label>
+              <input type="text" id="mgmt-edit-unit" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Developer Name</label>
+              <input type="text" id="mgmt-edit-developer" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Project Name</label>
+              <input type="text" id="mgmt-edit-project" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+            </div>
+            <div class="form-group">
+              <label>Total Contract Price</label>
+              <input type="text" id="mgmt-edit-tcp" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" />
+            </div>
+            <div class="form-group">
+              <label>Developer Comm Rate (%)</label>
+              <input type="text" id="mgmt-edit-dev-comm-rate" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" oninput="updateManagementTotalRow()" />
+            </div>
+          </div>
+          
+          <!-- Management Table -->
+          <div style="margin-top: 12px; border: 1px solid var(--gray-200); border-radius: 8px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px;" id="mgmt-table">
+              <thead>
+                <tr style="background-color: #0062aa; color: #ffffff;">
+                  <th style="padding: 8px 6px; text-align: left; min-width: 100px;">Position</th>
+                  <th style="padding: 8px 6px; text-align: left; min-width: 120px;">Particulars</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 80px;">Comm Rate (%)</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">Gross Commission</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">VAT Share</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 80px;">WT Rate (%)</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">Withholding Tax</th>
+                  <th style="padding: 8px 6px; text-align: right; min-width: 130px;">Net Commission</th>
+                  <th style="padding: 8px 6px; text-align: center; min-width: 40px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mgmt-table-body">
+                <!-- Rows will be inserted here by JavaScript -->
+              </tbody>
+            </table>
+          </div>
+          
+          <div style="margin-top: 12px; display: flex; gap: 8px;">
+            <button class="btn btn-sm btn-primary" onclick="addManagementRow()">➕ Add Row</button>
+            <button class="btn btn-sm btn-secondary" onclick="resetManagementTable()">🔄 Reset to Default</button>
+          </div>
+          
+          <div class="form-group" style="margin-top: 16px; grid-column: span 2;">
+            <label>Prepared By</label>
+            <input type="text" id="mgmt-edit-prepared-by" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+          </div>
+          
+          <div class="form-group" style="margin-top: 8px; grid-column: span 2;">
+            <label>Checked By</label>
+            <input type="text" id="mgmt-edit-checked-by" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+          </div>
+          
+        </div>
+      </div>
+      
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('modal-slip-editor')">Cancel</button>
+      <button class="btn btn-primary" onclick="showSlipPreview()">👁️ Show Preview</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Invoice Editor Modal -->
+<div class="modal-overlay" id="modal-invoice-editor">
+  <div class="modal" style="max-width: 750px;">
+    <div class="modal-head">
+      <h3>📝 Invoice Editor</h3>
+      <button class="modal-close" onclick="closeModal('modal-invoice-editor')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-height: 60vh; overflow-y: auto; padding-right: 8px;">
+        
+        <div class="form-group">
+          <label>BILLING #</label>
+          <input type="text" id="invoice-billing-number" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Item Code</label>
+          <input type="text" id="invoice-item-code" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group" style="grid-column: span 2;">
+          <label>BILL FROM</label>
+          <textarea id="invoice-bill-from" rows="4" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; resize:vertical;"></textarea>
+        </div>
+        
+        <div class="form-group" style="grid-column: span 2;">
+          <label>BILL TO</label>
+          <textarea id="invoice-bill-to" rows="4" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; resize:vertical;"></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label>Reservation Date</label>
+          <input type="text" id="invoice-reservation-date" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="text" id="invoice-due-date" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Terms</label>
+          <input type="text" id="invoice-terms" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Status</label>
+          <input type="text" id="invoice-status" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" id="invoice-description" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Quantity</label>
+          <input type="number" id="invoice-quantity" value="1" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Amount (₱)</label>
+          <input type="text" id="invoice-amount" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Percentage (%)</label>
+          <input type="text" id="invoice-percentage" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" />
+        </div>
+        
+        <div class="form-group">
+          <label>Less Tax (₱)</label>
+          <input type="text" id="invoice-less-tax" value="0.00" style="width:100%; padding:6px 10px; border:1px solid var(--gray-200); border-radius:6px; font-family:inherit; font-size:13px; text-align:right;" />
+        </div>
+        
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('modal-invoice-editor')">Cancel</button>
+      <button class="btn btn-primary" onclick="showInvoicePreview()">👁️ Show Preview</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+async function loadCommissions() {
+  try {
+    const year = document.getElementById('comm-year').value;
+    const data = await API.getCommissions(year);
+    currentCommissionsData = data;
+    renderCommissions(data);
+    return data;
+  } catch(e) {
+    console.error('Error loading commissions:', e);
+    renderCommissions([]);
+  }
+}
+
+
+    function renderCommissions(data) {
+      const b = document.getElementById('comm-body');
+
+      const validCommissions = (data || []).filter(c =>
+        c &&
+        String(c['Reservation Date'] || '').trim() !== '' &&
+        String(c['Sales Agent'] || '').trim() !== ''
+      );
+
+      if (validCommissions.length === 0) {
+        b.innerHTML = '<tr><td colspan="15" class="tbl-empty">No commission records yet. Record sales to generate commissions.</td></tr>';
+        return;
+      }
+
+      b.innerHTML = validCommissions.map(c => `
+        <tr>
+          <td>${esc(c['Reservation Date'])}</td>
+          <td class="fw-bold">${esc(c['Sales Agent'])}</td>
+          <td>${esc(c['Developer'])}</td>
+          <td>${esc(c['Unit ID'])}</td>
+          <td class="text-right">₱${fmt(c['Computed TSP'])}</td>
+          <td class="text-right">${esc(c['Developer Comm Rate (%)'])}%</td>
+          <td class="text-right fw-bold">₱${fmt(c['Company Gross Comm (₱)'])}</td>
+          <td class="text-right">₱${fmt(c['Net VAT (₱)'])}</td>
+          <td class="text-right">₱${fmt(c['Withholding Tax (Company) (₱)'])}</td>
+          <td class="text-right fw-bold">₱${fmt(c['Company Net Comm (₱)'])}</td>
+          <td class="text-right">${esc(c['Agent Comm Rate (%)'])}%</td>
+          <td class="text-right">₱${fmt(c['Agent Gross Comm (₱)'])}</td>
+          <td class="text-right">₱${fmt(c['VAT Share (Agent) (₱)'])}</td>
+          <td class="text-right">₱${fmt(c['Withholding Tax (Agent) (₱)'])}</td>
+          <td class="text-right fw-bold">₱${fmt(c['Agent Net Comm (₱)'])}</td>
+        </tr>
+      `).join('');
+    }
+
+
+async function loadSavedReleaseStatus(saleId) {
+  try {
+    const year = document.getElementById('milestone-year').value;
+    const commissions = await API.getCommissions(year);
+    const sale = commissions.find(s => s['Sale ID'] === saleId);
+    return sale || null;
+  } catch(e) {
+    console.error('Error loading status:', e);
+    return null;
+  }
+}
+
+function extractDPMonths(dpTerm) {
+  if (!dpTerm) return 0;
+  const lowerTerm = dpTerm.toLowerCase();
+  if (lowerTerm.includes('no downpayment') || lowerTerm === '0') return 0;
+  if (lowerTerm.includes('spot')) return 1;
+  
+  const match = dpTerm.match(/(\d+)/);
+  if (match) return parseInt(match[1]);
+  return 0;
+}
+
+// generateTimelineWithButtons() moved to Milestone.html (used only by the Milestone Scheduler component).
+
+function formatDate(date) {
+  if (!date || isNaN(date.getTime())) return 'Invalid Date';
+  return date.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function renderMilestoneSlip(data) {
+  const percentage = ((data.paymentAmount / data.agentNetComm) * 100).toFixed(1);
+  
+  let paymentTypeTitle = 'Commission Slip';
+  let paymentTypeLabel = 'Release Amount';
+  let title = 'COMMISSION SLIP';
+  
+  if (data.paymentType === 'dp') {
+    paymentTypeTitle = 'Down Payment';
+    paymentTypeLabel = 'DP Release Amount';
+    title = 'COMMISSION SLIP';
+  } else if (data.paymentType === 'loan') {
+    paymentTypeTitle = 'Loan Takeout';
+    paymentTypeLabel = 'Loan Takeout Release Amount';
+    title = 'COMMISSION SLIP';
+  } else if (data.paymentType === 'cashadvance') {
+    paymentTypeTitle = 'Cash Advance';
+    paymentTypeLabel = 'Cash Advance Amount';
+    title = 'CASH ADVANCE SLIP';
+  }
+  
+  // Format currency helper
+  const fmtCurrency = (val) => '₱ ' + fmt(val);
+  
+  // Get additional data
+  const commRate = data.commRate || 0;
+  const tcp = data.tcp || data.computedTSP || 0;
+  const project = data.project || '';
+  const buyerName = data.buyerName || '';
+  
+  // Check levels
+  const isManagementLevel = currentSlipLevel === 'management' && data.managementRowsData && data.managementRowsData.length > 0;
+  const isAgentLevel = currentSlipLevel === 'agent' && data.agentRowsData && data.agentRowsData.length > 0;
+  
+  // Generate table rows
+  let tableRows = '';
+  
+  if (isManagementLevel) {
+    // MANAGEMENT LEVEL - Show all rows from management table with VAT Share included
+    const rows = data.managementRowsData;
+    rows.forEach((row, index) => {
+      const isTotalRow = row.isTotal || false;
+      const position = row.position || '';
+      const particulars = row.particulars || '';
+      const rate = row.rate || 0;
+      const gross = row.grossCommission || 0;
+      const vat = row.vatShare || 0;
+      const wt = row.withholdingTax || 0;
+      const net = row.netCommission || 0;
+      
+      if (position || isTotalRow) {
+        tableRows += `
+          <tr${isTotalRow ? ' style="font-weight: 700; border-top: 2px solid #000000;"' : ''}>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; ${isTotalRow ? 'color: var(--blue);' : ''}">${isTotalRow ? '—' : esc(position)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; ${isTotalRow ? 'color: var(--blue);' : ''}">${esc(particulars)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${rate}%</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${fmtCurrency(gross)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${fmtCurrency(vat)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${fmtCurrency(wt)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--green); font-weight: 800;' : ''}">${fmtCurrency(net)}</td>
+          </tr>
+        `;
+      }
+    });
+  } else if (isAgentLevel) {
+    // AGENT LEVEL - Use agent table data
+    const rows = data.agentRowsData;
+    rows.forEach((row, index) => {
+      const isTotalRow = row.isTotal || false;
+      const position = row.position || '';
+      const particulars = row.particulars || '';
+      const rate = row.rate || 0;
+      const gross = row.grossCommission || 0;
+      const wt = row.withholdingTax || 0;
+      const net = row.netCommission || 0;
+      
+      if (position || isTotalRow) {
+        tableRows += `
+          <tr${isTotalRow ? ' style="font-weight: 700; border-top: 2px solid #000000;"' : ''}>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; ${isTotalRow ? 'color: var(--blue);' : ''}">${isTotalRow ? '—' : esc(position)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; ${isTotalRow ? 'color: var(--blue);' : ''}">${esc(particulars)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${rate}%</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${fmtCurrency(gross)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--blue);' : ''}">${fmtCurrency(wt)}</td>
+            <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; ${isTotalRow ? 'color: var(--green); font-weight: 800;' : ''}">${fmtCurrency(net)}</td>
+          </tr>
+        `;
+      }
+    });
+  } else {
+    // FALLBACK - Single SA row (original behavior)
+    tableRows = `
+      <tr>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb;">SA</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb;">${percentage}% COMMISSION</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right;">${commRate}%</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right;">${fmtCurrency(data.agentGrossComm)}</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right;">${fmtCurrency(data.agentWithholdingTax)}</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 700;">${fmtCurrency(data.paymentAmount)}</td>
+      </tr>
+      <tr style="font-weight: 700; border-top: 2px solid #000000;">
+        <td style="padding: 6px 8px;"></td>
+        <td style="padding: 6px 8px;">Total</td>
+        <td style="padding: 6px 8px; text-align: right;">${commRate}%</td>
+        <td style="padding: 6px 8px; text-align: right;">${fmtCurrency(data.agentGrossComm)}</td>
+        <td style="padding: 6px 8px; text-align: right;">${fmtCurrency(data.agentWithholdingTax)}</td>
+        <td style="padding: 6px 8px; text-align: right; color: #1c7d38;">${fmtCurrency(data.paymentAmount)}</td>
+      </tr>
+    `;
+  }
+  
+  document.getElementById('slip-content').innerHTML = `
+    <div id="commission-slip-content" style="font-family: 'Montserrat', sans-serif; background: white; color: #000000; max-height: 70vh; overflow-y: auto; padding-right: 8px; position: relative; padding-top: 2.32in; padding-bottom: 25.4mm; padding-left: 0.5in; padding-right: 0.5in; min-height: 400px; width: 100%;">
+      
+      <!-- Background Image -->
+      <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;">
+        <img src="https://i.imgur.com/z09mQwV.png" 
+             style="width: 100%; height: 100%; object-fit: cover; object-position: top center;" 
+             alt="Slip background" />
+      </div>
+      
+      <!-- Content Foreground -->
+      <div style="position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px;">
+        
+        <!-- Section 1: Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000000; padding-bottom: 8px;">
+          <div style="font-size: 24px; font-weight: 800; color: #000000;">${title}</div>
+          <div style="font-size: 16px; font-weight: 600; color: #000000;">${esc(data.paymentDate)}</div>
+        </div>
+        
+        <!-- Section 2: Details with proper alignment -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; padding: 4px 0; font-size: 11px;">
+          <!-- Left Side -->
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 100px; font-weight: 700;">Sale ID:</span>
+              <span>${esc(data.saleId)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 100px; font-weight: 700;">Agent Name:</span>
+              <span>${esc(data.salesAgent)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 100px; font-weight: 700;">Buyer Name:</span>
+              <span>${esc(buyerName)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 100px; font-weight: 700;">Unit ID:</span>
+              <span>${esc(data.unitId)}</span>
+            </div>
+          </div>
+          <!-- Right Side -->
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 140px; font-weight: 700;">Developer Name:</span>
+              <span>${esc(data.developer)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 140px; font-weight: 700;">Project Name:</span>
+              <span>${esc(project)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 140px; font-weight: 700;">Total Contract Price:</span>
+              <span>${fmtCurrency(tcp)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="min-width: 140px; font-weight: 700;">Commission Rate:</span>
+              <span>${commRate}%</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Section 3: Table -->
+        <div style="margin-top: 8px;">
+          <div style="text-align: center; font-weight: 700; font-size: 13px; margin-bottom: 8px;">In payment of the following commissions:</div>
+          
+          <table style="width: 100%; border-collapse: collapse; font-size: ${isManagementLevel ? '11px' : '12px'};">
+            <thead>
+              <tr style="background-color: #0062aa; color: #ffffff;">
+                ${isManagementLevel ? `
+                  <th style="padding: 6px 8px; text-align: left; font-weight: 700;">Position</th>
+                  <th style="padding: 6px 8px; text-align: left; font-weight: 700;">Particulars</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Commission Rate</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Gross Commission</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">VAT Share</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Withholding Tax</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Net Commission</th>
+                ` : `
+                  <th style="padding: 6px 8px; text-align: left; font-weight: 700;">Position</th>
+                  <th style="padding: 6px 8px; text-align: left; font-weight: 700;">Particulars</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Commission Rate</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Gross Commission</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Withholding Tax</th>
+                  <th style="padding: 6px 8px; text-align: right; font-weight: 700;">Net Commission</th>
+                `}
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRows}
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Section 4: Signatures - Three columns with bottom alignment -->
+          <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; font-size: 11px; align-items: end;">
+            
+            <!-- Left: Prepared by -->
+            <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+              <div style="font-weight: 700; margin-bottom: 4px;">Prepared by:</div>
+              <div style="position: relative; min-height: 50px; display: flex; flex-direction: column; justify-content: flex-end;">
+                <!-- Signature image with fallback -->
+                <div style="position: absolute; bottom: 16px; left: 0; z-index: 1; width: 100%; display: flex; justify-content: flex-start;">
+                  <img src="https://i.imgur.com/os9eiOd.png" 
+                      style="width: 70px; height: auto; display: block; max-height: 30px;" 
+                      alt="Signature"
+                      onerror="this.style.display='none'; this.parentElement.innerHTML = '<div style=\\'width:70px; height:2px; background:#000; margin-bottom:4px;\\'></div>';" />
+                </div>
+                <div style="font-weight: 700; font-size: 11px; padding-top: 18px; position: relative; z-index: 0;">Sheila Mae F. Fajutagana</div>
+                <div style="font-size: 10px; color: var(--gray-600);">Accounting Officer</div>
+              </div>
+            </div>
+            
+            <!-- Center: Checked by -->
+            <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+              <div style="font-weight: 700; margin-bottom: 4px;">Checked by:</div>
+              <div style="position: relative; min-height: 50px; display: flex; flex-direction: column; justify-content: flex-end;">
+                <!-- Signature image with fallback -->
+                <div style="position: absolute; bottom: 16px; left: 0; z-index: 1; width: 100%; display: flex; justify-content: flex-start;">
+                  <img src="https://i.imgur.com/U3ERF9g.png" 
+                      style="width: 70px; height: auto; display: block; max-height: 30px;" 
+                      alt="Signature"
+                      onerror="this.style.display='none'; this.parentElement.innerHTML = '<div style=\\'width:70px; height:2px; background:#000; margin-bottom:4px;\\'></div>';" />
+                </div>
+                <div style="font-weight: 700; font-size: 11px; padding-top: 18px; position: relative; z-index: 0;">Gabriel V. Libacao Jr.</div>
+                <div style="font-size: 10px; color: var(--gray-600);">Chief Executive Officer</div>
+              </div>
+            </div>
+            
+            <!-- Right: Received by -->
+            <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+              <div style="font-weight: 700; margin-bottom: 4px;">Received by:</div>
+              <div style="position: relative; min-height: 50px; display: flex; flex-direction: column; justify-content: flex-end;">
+                <div style="border-bottom: 2px solid #000000; width: 100%; height: 28px; margin-bottom: 2px;"></div>
+                <div style="font-size: 10px; color: var(--gray-600); padding-top: 4px;">Signature over printed name</div>
+              </div>
+            </div>
+          </div>
+    </div>
+  `;
+}
+
+function showCertificateOfFullPayment(saleId) {
+  // Update modal title and footer for Certificate
+  const modalHead = document.querySelector('#modal-slip .modal-head h3');
+  if (modalHead) modalHead.textContent = '📄 Certificate of Full Payment';
+  
+  const modalFoot = document.querySelector('#modal-slip .modal-foot');
+  if (modalFoot) {
+    modalFoot.innerHTML = `
+      <button class="btn btn-outline" onclick="closeModal('modal-slip')">Close</button>
+      <div class="btn-group" style="display:flex; gap:8px;">
+        <button class="btn btn-primary" onclick="downloadCertificateAsPDF()">📄 Download PDF</button>
+        <button class="btn btn-green" onclick="downloadCertificateAsJPG()">🖼️ Download JPG</button>
+      </div>
+    `;
+  }
+  
+  // Change modal max-width for certificate
+  const modal = document.querySelector('#modal-slip .modal');
+  if (modal) modal.style.maxWidth = '800px';
+  
+  // Use currentMilestoneSaleData if available
+  let sale = currentMilestoneSaleData;
+  if (!sale || sale['Sale ID'] !== saleId) {
+    sale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+  }
+  
+  if (!sale) return toast('Sale not found', 'error');
+  
+  // Double-check that commission is fully released (100%)
+  const commissionStatus = sale['Commission Status'];
+  const isFullyReleased = commissionStatus && (commissionStatus === '100%' || commissionStatus === '100.0%' || parseFloat(commissionStatus) === 100);
+  
+  if (!isFullyReleased) {
+    toast('Certificate can only be generated when commission is 100% released. Current status: ' + commissionStatus, 'error');
+    return;
+  }
+  
+  const computedTSP = parseFloat(sale['Computed TSP']) || 0;
+  const agentNetComm = parseFloat(sale['Agent Net Comm (₱)']) || 0;
+  
+  // Round agentNetComm to 2 decimal places for display
+  const roundedAgentNetComm = Math.round((agentNetComm + Number.EPSILON) * 100) / 100;
+  const tspWords = numberToWords(computedTSP);
+  const netWords = numberToWords(roundedAgentNetComm);
+  
+  // Get release data and dates
+  const dpReleaseAmounts = sale['DP Release Amounts'] || [];
+  const loanTakeoutAmount = parseFloat(sale['Loan Takeout Amount']) || 0;
+  
+  // Calculate AGENT Cash Advance (not the full company CA)
+  const fullCashAdvance = parseFloat(sale['Cash Advance']) || 0;
+  const devRate = parseFloat(sale['Developer Comm Rate (%)']) || 0;
+  const agentRate = parseFloat(sale['Agent Comm Rate (%)']) || 0;
+  
+  let agentCashAdvance = fullCashAdvance;
+  if (devRate > 0 && fullCashAdvance > 0) {
+    agentCashAdvance = (fullCashAdvance / devRate) * agentRate;
+    agentCashAdvance = Math.round((agentCashAdvance + Number.EPSILON) * 100) / 100;
+  }
+  
+  // Get milestone configuration for dates
+  const dpTermRaw = sale['DP Term'] || '';
+  const dpMonths = extractDPMonths(dpTermRaw);
+  const reservationDate = new Date(sale['Reservation Date']);
+  const dpTranche = parseInt(sale['DP Tranche']) || 4;
+  const loanTranche = parseInt(sale['Loan Takeout Tranche']) || 3;
+  
+  // Build breakdown rows
+  let breakdownRows = '';
+  
+  // Cash Advance row - using agent portion
+  const roundedAgentCashAdvance = Math.round((agentCashAdvance + Number.EPSILON) * 100) / 100;
+  const cashAdvancePercentage = roundedAgentNetComm > 0 ? ((roundedAgentCashAdvance / roundedAgentNetComm) * 100).toFixed(2) : '0.00';
+  
+  breakdownRows += `
+    <tr style="border-bottom: 1px solid #e5e7eb;">
+      <td style="padding: 8px 6px; font-size: 11px;"><strong>Cash Advance (Agent Portion)</strong></td>
+      <td style="padding: 8px 6px; text-align: right; font-size: 11px;">${formatCurrency(roundedAgentCashAdvance)}</td>
+      <td style="padding: 8px 6px; text-align: right; font-size: 11px;">${cashAdvancePercentage}%</td>
+    </tr>
+  `;
+  
+  // DP Release rows with dates
+  if (dpReleaseAmounts.length > 0 && dpMonths > 0) {
+    const startDate = new Date(reservationDate);
+    let intervalMonths = 1;
+    
+    if (dpMonths > 1) {
+      intervalMonths = Math.floor(dpMonths / dpReleaseAmounts.length);
+    }
+    
+    for (let i = 0; i < dpReleaseAmounts.length; i++) {
+      const amount = dpReleaseAmounts[i];
+      const roundedAmount = Math.round((amount + Number.EPSILON) * 100) / 100;
+      const percentage = roundedAgentNetComm > 0 ? ((roundedAmount / roundedAgentNetComm) * 100).toFixed(2) : '0.00';
+      
+      let paymentDate = new Date(startDate);
+      if (dpMonths === 1) {
+        paymentDate = new Date(startDate);
+      } else {
+        paymentDate.setMonth(startDate.getMonth() + ((i + 1) * intervalMonths));
+      }
+      
+      const formattedDate = paymentDate.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+      
+      breakdownRows += `
+        <tr style="border-bottom: 1px solid #e5e7eb;">
+          <td style="padding: 8px 6px; font-size: 11px;">DP Release ${i+1}/${dpReleaseAmounts.length} - ${formattedDate}</td>
+          <td style="padding: 8px 6px; text-align: right; font-size: 11px;">${formatCurrency(roundedAmount)}</td>
+          <td style="padding: 8px 6px; text-align: right; font-size: 11px;">${percentage}%</td>
+        </tr>
+      `;
+    }
+  }
+  
+  // Loan Takeout row with date
+  let loanDate = new Date(reservationDate);
+  if (dpMonths === 0) {
+    loanDate.setMonth(loanDate.getMonth() + loanTranche);
+  } else if (dpMonths === 1) {
+    loanDate.setMonth(loanDate.getMonth() + loanTranche);
+  } else {
+    loanDate.setMonth(loanDate.getMonth() + dpMonths + loanTranche);
+  }
+  const formattedLoanDate = loanDate.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+  
+  const roundedLoanAmount = Math.round((loanTakeoutAmount + Number.EPSILON) * 100) / 100;
+  const loanPercentage = roundedAgentNetComm > 0 ? ((roundedLoanAmount / roundedAgentNetComm) * 100).toFixed(2) : '0.00';
+  breakdownRows += `
+    <tr style="border-bottom: 1px solid #e5e7eb;">
+      <td style="padding: 8px 6px; font-size: 11px;"><strong>Loan Takeout - ${formattedLoanDate}</strong></td>
+      <td style="padding: 8px 6px; text-align: right; font-size: 11px;">${formatCurrency(roundedLoanAmount)}</td>
+      <td style="padding: 8px 6px; text-align: right; font-size: 11px;">${loanPercentage}%</td>
+    </tr>
+  `;
+  
+  // TOTAL row - USE THE ROUNDED AGENT NET COMM directly (not the sum of parts)
+  breakdownRows += `
+    <tr style="background-color: #f3f4f6; font-weight: 800; border-top: 2px solid #000000;">
+      <td style="padding: 8px 6px; font-size: 12px;"><strong>TOTAL</strong></td>
+      <td style="padding: 8px 6px; text-align: right; font-size: 12px;"><strong>${formatCurrency(roundedAgentNetComm)}</strong></td>
+      <td style="padding: 8px 6px; text-align: right; font-size: 12px;"><strong>100.00%</strong></td>
+    </tr>
+  `;
+  
+  // Store data for download functions
+  window.currentCertificateData = {
+    sale: sale,
+    tspWords: tspWords,
+    netWords: netWords,
+    computedTSP: computedTSP,
+    agentNetComm: roundedAgentNetComm,
+    breakdownRows: breakdownRows,
+    saleId: saleId,
+    agentCashAdvance: roundedAgentCashAdvance
+  };
+  
+  const certHtml = `
+    <div id="certificate-content" style="font-family: 'Montserrat', sans-serif; background: white; color: #000000; max-height: 70vh; overflow-y: auto; padding-right: 8px; position: relative; padding-top: 64.41mm; padding-bottom: 25.4mm; padding-left: 25.4mm; padding-right: 25.4mm;">
+      
+      <!-- Background Image -->
+      <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;">
+        <img src="https://i.imgur.com/qo995Cx.png" 
+             style="width: 100%; height: 100%; object-fit: cover; object-position: top center;" 
+             alt="Certificate background" />
+      </div>
+      
+      <!-- Content Foreground -->
+      <div style="position: relative; z-index: 1;">
+        
+        <!-- Title -->
+        <h2 style="text-align: center; color: #000000; font-size: 20px; font-weight: 800; margin: 16px 0 12px; letter-spacing: 2px;">CERTIFICATE OF FULL PAYMENT</h2>
+        
+        <!-- Body Text -->
+        <p style="text-align: justify; line-height: 1.6; font-size: 11px; margin: 12px 0; text-indent: 40px; color: #000000;">
+          This is to certify that <strong>Inner SPARC Realty Corporation</strong> has consolidated the sales commission of 
+          <strong>${esc(sale['Sales Agent'])}</strong> with a sale on <strong>${sale['Reservation Date']}</strong> 
+          at <strong>${esc(sale['Unit ID'])}, ${esc(sale['Project'])}, ${esc(sale['Developer'])}</strong> 
+          with a TSP of <strong>${tspWords} (${formatCurrency(computedTSP)})</strong>, 
+          and has fully paid the Net Commission amounting to <strong>${netWords} (${formatCurrency(roundedAgentNetComm)})</strong>.
+        </p>
+        
+        <!-- Release Breakdown Table -->
+        <div style="margin: 16px 0 12px;">
+          <h3 style="color: #000000; font-size: 13px; font-weight: 700; margin-bottom: 8px; text-align: center;">FULL BREAKDOWN</h3>
+          <table style="width: 100%; border-collapse: collapse; border: 1px solid #e5e7eb; font-size: 10px;">
+            <thead>
+              <tr style="background-color: #f3f4f6; border-bottom: 2px solid #000000;">
+                <th style="padding: 6px 5px; text-align: left; font-weight: 700;">Schedule of Release</th>
+                <th style="padding: 6px 5px; text-align: right; font-weight: 700;">Amount</th>
+                <th style="padding: 6px 5px; text-align: right; font-weight: 700;">Percentage</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${breakdownRows}
+            </tbody>
+          </table>
+        </div>
+        
+        <p style="text-align: justify; line-height: 1.6; font-size: 11px; margin: 12px 0; text-indent: 40px; color: #000000;">
+          This certificate was issued on ${formatDateOrdinal(new Date())} and shall be used for whatever legal purpose it may serve.
+        </p>
+        
+        <!-- Signature Block -->
+        <div style="margin-top: 24px;">
+          <p style="text-align: center; font-size: 11px; color: #000000;">Checked and Acknowledged by,</p>
+          <div style="margin-top: 24px; text-align: center;">
+            <p style="font-weight: 800; font-size: 12px; margin: 0; color: #000000;">Gabriel V. Libacao Jr.</p>
+            <p style="font-size: 9px; color: #000000; margin: 4px 0;">President / Founder</p>
+            <div style="width: 160px; height: 1px; background: #000000; margin: 8px auto 0;"></div>
+          </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="margin-top: 30px; text-align: center; font-size: 10px; color: #000000; border-top: 1px solid #cccccc; padding-top: 12px; width: 100%;">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+            <div style="flex: 1; text-align: right; overflow: hidden;">
+              <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+            </div>
+            <span style="white-space: nowrap; flex-shrink: 0;">This is computer-generated, no signature required.</span>
+            <div style="flex: 1; text-align: left; overflow: hidden;">
+              <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  const slipModal = document.getElementById('modal-slip');
+  document.getElementById('slip-content').innerHTML = certHtml;
+  slipModal.classList.add('open');
+}
+
+function downloadCertificateAsPDF() {
+  if (!window.currentCertificateData) {
+    toast('Certificate data not found', 'error');
+    return;
+  }
+  
+  showLoading('Generating PDF...');
+  
+  const data = window.currentCertificateData;
+  const sale = data.sale;
+  
+  // First, fetch the background image and convert to base64
+  const imgUrl = 'https://i.imgur.com/qo995Cx.png';
+  
+  fetch(imgUrl)
+    .then(response => response.blob())
+    .then(blob => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    })
+    .then(base64Image => {
+      // Generate HTML with embedded base64 image for canvas capture
+      const certHtml = `
+        <div id="certificate-export" style="font-family: 'Montserrat', sans-serif; background: white; color: #000000; width: 794px; height: 1123px; position: relative; overflow: hidden; padding-top: 64.41mm; padding-bottom: 25.4mm; padding-left: 25.4mm; padding-right: 25.4mm; box-sizing: border-box;">
+          
+          <!-- Background Image (embedded as base64) -->
+          <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;">
+            <img src="${base64Image}" 
+                 style="width: 100%; height: 100%; object-fit: cover; object-position: top center;" 
+                 alt="Certificate background" />
+          </div>
+          
+          <!-- Content Foreground -->
+          <div style="position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-start;">
+            
+            <!-- Title -->
+            <h2 style="text-align: center; color: #000000; font-size: 28px; font-weight: 800; margin: 0 0 16px; letter-spacing: 2px;">CERTIFICATE OF FULL PAYMENT</h2>
+            
+            <!-- Body Text -->
+            <p style="text-align: justify; line-height: 1.8; font-size: 13px; margin: 16px 0; text-indent: 48px; color: #000000;">
+              This is to certify that <strong>Inner SPARC Realty Corporation</strong> has consolidated the sales commission of 
+              <strong>${esc(sale['Sales Agent'])}</strong> with a sale on <strong>${sale['Reservation Date']}</strong> 
+              at <strong>${esc(sale['Unit ID'])}, ${esc(sale['Project'])}, ${esc(sale['Developer'])}</strong> 
+              with a TSP of <strong>${data.tspWords} (${formatCurrency(data.computedTSP)})</strong>, 
+              and has fully paid the Net Commission amounting to <strong>${data.netWords} (${formatCurrency(data.agentNetComm)})</strong>.
+            </p>
+            
+            <!-- Release Breakdown Table -->
+            <div style="margin: 16px 0 12px;">
+              <h3 style="color: #000000; font-size: 16px; font-weight: 700; margin-bottom: 10px; text-align: center;">FULL BREAKDOWN</h3>
+              <table style="width: 100%; border-collapse: collapse; border: 1px solid #e5e7eb; font-size: 12px;">
+                <thead>
+                  <tr style="background-color: #f3f4f6; border-bottom: 2px solid #000000;">
+                    <th style="padding: 8px 6px; text-align: left; font-weight: 700;">Schedule of Release</th>
+                    <th style="padding: 8px 6px; text-align: right; font-weight: 700;">Amount</th>
+                    <th style="padding: 8px 6px; text-align: right; font-weight: 700;">Percentage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${data.breakdownRows}
+                </tbody>
+              </table>
+            </div>
+            
+            <p style="text-align: justify; line-height: 1.8; font-size: 13px; margin: 16px 0; text-indent: 48px; color: #000000;">
+              This certificate was issued on ${formatDateOrdinal(new Date())} and shall be used for whatever legal purpose it may serve.
+            </p>
+            
+            <!-- Signature Block -->
+            <div style="margin-top: 20px;">
+              <p style="text-align: center; font-size: 13px; color: #000000;">Signed and Acknowledged by,</p>
+              <div style="margin-top: 24px; text-align: center;">
+                <p style="font-weight: 800; font-size: 14px; margin: 0; color: #000000;">Gabriel V. Libacao Jr.</p>
+                <p style="font-size: 11px; color: #000000; margin: 4px 0;">President / Founder</p>
+                <div style="width: 200px; height: 1px; background: #000000; margin: 8px auto 0;"></div>
+              </div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="margin-top: auto; text-align: center; font-size: 10px; color: #000000; border-top: 1px solid #cccccc; padding-top: 12px; width: 100%;">
+              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+                <div style="flex: 1; text-align: right; overflow: hidden;">
+                  <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+                </div>
+                <span style="white-space: nowrap; flex-shrink: 0;">This is computer-generated, no signature required.</span>
+                <div style="flex: 1; text-align: left; overflow: hidden;">
+                  <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Create a temporary container
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '794px';
+      container.style.height = '1123px';
+      container.style.overflow = 'hidden';
+      container.innerHTML = certHtml;
+      document.body.appendChild(container);
+      
+      // Wait for everything to render
+      setTimeout(() => {
+        html2canvas(container, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: 1123,
+          logging: false
+        }).then(canvas => {
+          // Convert canvas to JPG data URL
+          const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+          
+          // Create PDF from JPG using jsPDF
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF('p', 'mm', 'a4');
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+          
+          // Add the image to PDF
+          pdf.addImage(jpgDataUrl, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+          
+          // Download PDF
+          const fileName = `Certificate_Full_Payment_${sale['Sales Agent'].replace(/\s/g, '_')}_${sale['Reservation Date'].replace(/\//g, '_')}.pdf`;
+          pdf.save(fileName);
+          
+          // Clean up
+          document.body.removeChild(container);
+          hideLoading();
+          toast('✅ PDF downloaded successfully!', 'success');
+        }).catch(err => {
+          console.error('Error generating PDF:', err);
+          document.body.removeChild(container);
+          hideLoading();
+          toast('❌ Error generating PDF: ' + err.message, 'error');
+        });
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Error loading background image:', err);
+      hideLoading();
+      toast('❌ Error loading background image: ' + err.message, 'error');
+    });
+}
+
+function downloadCertificateAsJPG() {
+  if (!window.currentCertificateData) {
+    toast('Certificate data not found', 'error');
+    return;
+  }
+  
+  showLoading('Generating JPG...');
+  
+  const data = window.currentCertificateData;
+  const sale = data.sale;
+  
+  // First, fetch the background image and convert to base64
+  const imgUrl = 'https://i.imgur.com/qo995Cx.png';
+  
+  fetch(imgUrl)
+    .then(response => response.blob())
+    .then(blob => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    })
+    .then(base64Image => {
+      // Generate HTML with embedded base64 image
+      const certHtml = `
+        <div id="certificate-export" style="font-family: 'Montserrat', sans-serif; background: white; color: #000000; width: 794px; height: 1123px; position: relative; overflow: hidden; padding-top: 64.41mm; padding-bottom: 25.4mm; padding-left: 25.4mm; padding-right: 25.4mm; box-sizing: border-box;">
+          
+          <!-- Background Image (embedded as base64) -->
+          <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;">
+            <img src="${base64Image}" 
+                 style="width: 100%; height: 100%; object-fit: cover; object-position: top center;" 
+                 alt="Certificate background" />
+          </div>
+          
+          <!-- Content Foreground -->
+          <div style="position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-start;">
+            
+            <!-- Title -->
+            <h2 style="text-align: center; color: #000000; font-size: 28px; font-weight: 800; margin: 0 0 16px; letter-spacing: 2px;">CERTIFICATE OF FULL PAYMENT</h2>
+            
+            <!-- Body Text -->
+            <p style="text-align: justify; line-height: 1.8; font-size: 13px; margin: 16px 0; text-indent: 48px; color: #000000;">
+              This is to certify that <strong>Inner SPARC Realty Corporation</strong> has consolidated the sales commission of 
+              <strong>${esc(sale['Sales Agent'])}</strong> with a sale on <strong>${sale['Reservation Date']}</strong> 
+              at <strong>${esc(sale['Unit ID'])}, ${esc(sale['Project'])}, ${esc(sale['Developer'])}</strong> 
+              with a TSP of <strong>${data.tspWords} (${formatCurrency(data.computedTSP)})</strong>, 
+              and has fully paid the Net Commission amounting to <strong>${data.netWords} (${formatCurrency(data.agentNetComm)})</strong>.
+            </p>
+            
+            <!-- Release Breakdown Table -->
+            <div style="margin: 16px 0 12px;">
+              <h3 style="color: #000000; font-size: 16px; font-weight: 700; margin-bottom: 10px; text-align: center;">FULL BREAKDOWN</h3>
+              <table style="width: 100%; border-collapse: collapse; border: 1px solid #e5e7eb; font-size: 12px;">
+                <thead>
+                  <tr style="background-color: #f3f4f6; border-bottom: 2px solid #000000;">
+                    <th style="padding: 8px 6px; text-align: left; font-weight: 700;">Schedule of Release</th>
+                    <th style="padding: 8px 6px; text-align: right; font-weight: 700;">Amount</th>
+                    <th style="padding: 8px 6px; text-align: right; font-weight: 700;">Percentage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${data.breakdownRows}
+                </tbody>
+              </table>
+            </div>
+            
+            <p style="text-align: justify; line-height: 1.8; font-size: 13px; margin: 16px 0; text-indent: 48px; color: #000000;">
+              This certificate was issued on ${formatDateOrdinal(new Date())} and shall be used for whatever legal purpose it may serve.
+            </p>
+            
+            <!-- Signature Block -->
+            <div style="margin-top: 20px;">
+              <p style="text-align: center; font-size: 13px; color: #000000;">Signed and Acknowledged by,</p>
+              <div style="margin-top: 24px; text-align: center;">
+                <p style="font-weight: 800; font-size: 14px; margin: 0; color: #000000;">Gabriel V. Libacao Jr.</p>
+                <p style="font-size: 11px; color: #000000; margin: 4px 0;">President / Founder</p>
+                <div style="width: 200px; height: 1px; background: #000000; margin: 8px auto 0;"></div>
+              </div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="margin-top: auto; text-align: center; font-size: 10px; color: #000000; border-top: 1px solid #cccccc; padding-top: 12px; width: 100%;">
+              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+                <div style="flex: 1; text-align: right; overflow: hidden;">
+                  <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+                </div>
+                <span style="white-space: nowrap; flex-shrink: 0;">This is computer-generated, no signature required.</span>
+                <div style="flex: 1; text-align: left; overflow: hidden;">
+                  <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Create a temporary container
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '794px';
+      container.style.height = '1123px';
+      container.style.overflow = 'hidden';
+      container.innerHTML = certHtml;
+      document.body.appendChild(container);
+      
+      // Wait for everything to render
+      setTimeout(() => {
+        html2canvas(container, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: 1123,
+          logging: false
+        }).then(canvas => {
+          // Create download link
+          const link = document.createElement('a');
+          link.download = `Certificate_Full_Payment_${sale['Sales Agent'].replace(/\s/g, '_')}_${sale['Reservation Date'].replace(/\//g, '_')}.jpg`;
+          link.href = canvas.toDataURL('image/jpeg', 0.95);
+          link.click();
+          
+          // Clean up
+          document.body.removeChild(container);
+          hideLoading();
+          toast('✅ JPG downloaded successfully!', 'success');
+        }).catch(err => {
+          console.error('Error generating JPG:', err);
+          document.body.removeChild(container);
+          hideLoading();
+          toast('❌ Error generating JPG: ' + err.message, 'error');
+        });
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Error loading background image:', err);
+      hideLoading();
+      toast('❌ Error loading background image: ' + err.message, 'error');
+    });
+}
+
+function formatDateOrdinal(date) {
+  const day = date.getDate();
+  const month = date.toLocaleString('en-PH', { month: 'long' });
+  const year = date.getFullYear();
+  
+  let suffix = 'th';
+  if (day === 1 || day === 21 || day === 31) suffix = 'st';
+  else if (day === 2 || day === 22) suffix = 'nd';
+  else if (day === 3 || day === 23) suffix = 'rd';
+  
+  return `${day}${suffix} day of ${month} ${year}`;
+}
+
+function formatCurrency(amount) {
+  // Parse the amount if it's a string
+  let numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+  if (isNaN(numAmount)) numAmount = 0;
+  
+  // Round to 2 decimal places using proper rounding (0.5 rounds up)
+  const roundedAmount = Math.round((numAmount + Number.EPSILON) * 100) / 100;
+  return '₱ ' + roundedAmount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// previewCreateSlip() moved to Milestone.html (used only by the Milestone Scheduler component).
+
+
+
+// Download functions
+function downloadSlipAsPDF() {
+  if (!window.currentSlipData) {
+    toast('Slip data not found', 'error');
+    return;
+  }
+  
+  showLoading('Generating PDF...');
+  
+  const imgUrl = 'https://i.imgur.com/z09mQwV.png';
+  
+  fetch(imgUrl)
+    .then(response => response.blob())
+    .then(blob => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    })
+    .then(base64Image => {
+      const slipElement = document.querySelector('#commission-slip-content');
+      if (!slipElement) {
+        throw new Error('Slip content not found');
+      }
+      
+      const clone = slipElement.cloneNode(true);
+      
+      const bgImg = clone.querySelector('img[src="https://i.imgur.com/z09mQwV.png"]');
+      if (bgImg) {
+        bgImg.src = base64Image;
+      }
+      
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '1123px'; // A4 landscape width
+      container.style.height = '794px';  // A4 landscape height
+      container.style.overflow = 'hidden';
+      container.style.background = 'white';
+      container.style.padding = '0';
+      container.style.margin = '0';
+      container.appendChild(clone);
+      document.body.appendChild(container);
+      
+      clone.style.width = '100%';
+      clone.style.height = '100%';
+      clone.style.maxHeight = 'none';
+      clone.style.padding = '2.32in 0.5in 25.4mm 0.5in';
+      clone.style.boxSizing = 'border-box';
+      clone.style.overflow = 'hidden';
+      
+      setTimeout(() => {
+        html2canvas(container, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 1123,
+          height: 794,
+          logging: false
+        }).then(canvas => {
+          const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+          
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF('l', 'mm', 'a4'); // landscape
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+          
+          pdf.addImage(jpgDataUrl, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+          
+          const fileName = `Commission_Slip_${window.currentSlipData.saleId}_${window.currentSlipData.paymentDate.replace(/\//g, '_')}.pdf`;
+          pdf.save(fileName);
+          
+          document.body.removeChild(container);
+          hideLoading();
+          toast('✅ PDF downloaded successfully!', 'success');
+        }).catch(err => {
+          console.error('Error generating PDF:', err);
+          document.body.removeChild(container);
+          hideLoading();
+          toast('❌ Error generating PDF: ' + err.message, 'error');
+        });
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Error loading background image:', err);
+      hideLoading();
+      toast('❌ Error loading background image: ' + err.message, 'error');
+    });
+}
+
+function downloadSlipAsJPG() {
+  if (!window.currentSlipData) {
+    toast('Slip data not found', 'error');
+    return;
+  }
+  
+  showLoading('Generating JPG...');
+  
+  const imgUrl = 'https://i.imgur.com/z09mQwV.png';
+  
+  fetch(imgUrl)
+    .then(response => response.blob())
+    .then(blob => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    })
+    .then(base64Image => {
+      const slipElement = document.querySelector('#commission-slip-content');
+      if (!slipElement) {
+        throw new Error('Slip content not found');
+      }
+      
+      const clone = slipElement.cloneNode(true);
+      
+      const bgImg = clone.querySelector('img[src="https://i.imgur.com/z09mQwV.png"]');
+      if (bgImg) {
+        bgImg.src = base64Image;
+      }
+      
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '1123px';
+      container.style.height = '794px';
+      container.style.overflow = 'hidden';
+      container.style.background = 'white';
+      container.style.padding = '0';
+      container.style.margin = '0';
+      container.appendChild(clone);
+      document.body.appendChild(container);
+      
+      clone.style.width = '100%';
+      clone.style.height = '100%';
+      clone.style.maxHeight = 'none';
+      clone.style.padding = '2.32in 0.5in 25.4mm 0.5in';
+      clone.style.boxSizing = 'border-box';
+      clone.style.overflow = 'hidden';
+      
+      setTimeout(() => {
+        html2canvas(container, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 1123,
+          height: 794,
+          logging: false
+        }).then(canvas => {
+          const link = document.createElement('a');
+          link.download = `Commission_Slip_${window.currentSlipData.saleId}_${window.currentSlipData.paymentDate.replace(/\//g, '_')}.jpg`;
+          link.href = canvas.toDataURL('image/jpeg', 0.95);
+          link.click();
+          
+          document.body.removeChild(container);
+          hideLoading();
+          toast('✅ JPG downloaded successfully!', 'success');
+        }).catch(err => {
+          console.error('Error generating JPG:', err);
+          document.body.removeChild(container);
+          hideLoading();
+          toast('❌ Error generating JPG: ' + err.message, 'error');
+        });
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Error loading background image:', err);
+      hideLoading();
+      toast('❌ Error loading background image: ' + err.message, 'error');
+    });
+}
+
+// ── Slip Level Toggle ──
+let currentSlipLevel = 'agent';
+
+// --- Replace the existing setSlipLevel function with this ---
+function setSlipLevel(level) {
+  currentSlipLevel = level;
+  const agentBtn = document.getElementById('slip-toggle-agent');
+  const mgmtBtn = document.getElementById('slip-toggle-management');
+  const agentView = document.getElementById('slip-agent-view');
+  const mgmtView = document.getElementById('slip-management-view');
+
+  if (level === 'agent') {
+    agentBtn.style.background = 'var(--blue)';
+    agentBtn.style.color = 'white';
+    agentBtn.style.fontWeight = '700';
+    mgmtBtn.style.background = 'transparent';
+    mgmtBtn.style.color = 'var(--gray-600)';
+    mgmtBtn.style.fontWeight = '600';
+    agentView.style.display = 'block';
+    mgmtView.style.display = 'none';
+  } else {
+    mgmtBtn.style.background = 'var(--blue)';
+    mgmtBtn.style.color = 'white';
+    mgmtBtn.style.fontWeight = '700';
+    agentBtn.style.background = 'transparent';
+    agentBtn.style.color = 'var(--gray-600)';
+    agentBtn.style.fontWeight = '600';
+    agentView.style.display = 'none';
+    mgmtView.style.display = 'block';
+
+    // --- Only initialize if managementRows is empty ---
+    if (managementRows.length === 0) {
+      initializeManagementTable();
+    }
+  }
+}
+
+// ── Agent Table Functions ──
+let agentRows = [];
+
+function getDefaultAgentRows() {
+  const commRate = parseFloat(document.getElementById('agent-edit-comm-rate').value) || 0;
+  
+  return [
+    { position: 'SA', particulars: 'Sales Agent Commission', rate: commRate }
+  ];
+}
+
+function initializeAgentTable() {
+  let slipData = window.currentSlipData;
+
+  // If there's existing agent data, load it
+  if (slipData && slipData.agentRowsData && slipData.agentRowsData.length > 0) {
+    agentRows = slipData.agentRowsData.map(row => ({...row}));
+    // Ensure the total row is marked correctly
+    if (agentRows.length > 0 && !agentRows[agentRows.length - 1].isTotal) {
+      agentRows.push({
+        position: '',
+        particulars: 'TOTAL',
+        rate: slipData.commRate || 0,
+        grossCommission: 0,
+        wtRate: 10,
+        withholdingTax: 0,
+        netCommission: 0,
+        isTotal: true
+      });
+      updateAgentTotalRow();
+    }
+    document.getElementById('agent-edit-comm-rate').value = slipData.commRate || 0;
+    renderAgentTable();
+    return;
+  }
+
+  // If no existing data, create defaults
+  const commRate = slipData ? slipData.commRate || 0 : 0;
+  document.getElementById('agent-edit-comm-rate').value = commRate;
+
+  const defaults = getDefaultAgentRows();
+  const totalGross = getTotalGrossCommissionFromSlipAgent();
+  const totalRate = commRate || 100;
+
+  agentRows = defaults.map(row => {
+    let gross = 0;
+    if (totalRate > 0 && row.rate > 0) {
+      gross = Math.round((row.rate / totalRate) * totalGross * 100) / 100;
+    }
+    const wtRate = 10;
+    const wt = Math.round(gross * (wtRate / 100) * 100) / 100;
+    const net = Math.round((gross - wt) * 100) / 100;
+
+    return {
+      ...row,
+      grossCommission: gross,
+      wtRate: wtRate,
+      withholdingTax: wt,
+      netCommission: net
+    };
+  });
+
+  agentRows.push({
+    position: '',
+    particulars: 'TOTAL',
+    rate: commRate,
+    grossCommission: 0,
+    wtRate: 10,
+    withholdingTax: 0,
+    netCommission: 0,
+    isTotal: true
+  });
+
+  updateAgentTotalRow();
+  renderAgentTable();
+}
+
+function renderAgentTable() {
+  const tbody = document.getElementById('agent-table-body');
+  if (!tbody) return;
+  
+  // Store current focus to restore later
+  const activeElement = document.activeElement;
+  let activeIndex = -1;
+  let activeField = '';
+  
+  if (activeElement && activeElement.closest && activeElement.closest('#agent-table-body')) {
+    const tr = activeElement.closest('tr');
+    if (tr) {
+      activeIndex = parseInt(tr.dataset.index);
+      const td = activeElement.closest('td');
+      if (td) {
+        const ths = td.parentElement.querySelectorAll('td');
+        for (let i = 0; i < ths.length; i++) {
+          if (ths[i] === td) {
+            activeField = i;
+            break;
+          }
+        }
+      }
+    }
+  }
+  
+  tbody.innerHTML = '';
+  
+  agentRows.forEach((row, index) => {
+    const tr = document.createElement('tr');
+    tr.dataset.index = index;
+    const isTotalRow = row.isTotal || false;
+    
+    // Position dropdown - default to SA
+    let positionHtml = '';
+    if (isTotalRow) {
+      positionHtml = '<span style="font-weight:700; color:var(--blue);">—</span>';
+    } else {
+      const positionOptions = ['SA'];
+      positionHtml = `<select onchange="updateAgentCell(${index}, 'position', this.value)" style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px;">`;
+      positionOptions.forEach(opt => {
+        positionHtml += `<option value="${opt}" ${row.position === opt ? 'selected' : ''}>${opt}</option>`;
+      });
+      positionHtml += `</select>`;
+    }
+    
+    // Particulars
+    let particularsHtml = '';
+    if (isTotalRow) {
+      particularsHtml = `<input type="text" value="TOTAL" 
+                               style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; font-weight:700; color:var(--blue);" readonly />`;
+    } else {
+      particularsHtml = `<input type="text" value="${esc(row.particulars)}" 
+                               onchange="updateAgentCell(${index}, 'particulars', this.value)" 
+                               style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px;" />`;
+    }
+    
+    // Rate
+    let rateHtml = '';
+    if (isTotalRow) {
+      rateHtml = `<input type="number" step="0.01" value="${row.rate}" 
+                         onchange="updateAgentCell(${index}, 'rate', parseFloat(this.value) || 0)" 
+                         style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight:700; color:var(--blue);" />`;
+    } else {
+      rateHtml = `<input type="number" step="0.01" value="${row.rate}" 
+                         onchange="updateAgentCell(${index}, 'rate', parseFloat(this.value) || 0)" 
+                         style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right;" />`;
+    }
+    
+    // Gross Commission
+    const grossHtml = `<input type="text" value="${formatCurrencyRaw(row.grossCommission)}" 
+                             onchange="updateAgentCellGross(${index}, this.value)" 
+                             style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '700' : '400'}; ${isTotalRow ? 'color:var(--blue);' : ''}" />`;
+    
+    // WT Rate
+    const wtRateHtml = `<input type="number" step="0.01" value="${row.wtRate}" 
+                               onchange="updateAgentCell(${index}, 'wtRate', parseFloat(this.value) || 0)" 
+                               style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right;" />`;
+    
+    // Withholding Tax
+    const wtHtml = `<input type="text" value="${formatCurrencyRaw(row.withholdingTax)}" 
+                           onchange="updateAgentCell(${index}, 'withholdingTax', parseFloat(this.value.replace(/,/g, '')) || 0)" 
+                           style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '700' : '400'}; ${isTotalRow ? 'color:var(--blue);' : ''}" />`;
+    
+    // Net Commission
+    const netHtml = `<input type="text" value="${formatCurrencyRaw(row.netCommission)}" 
+                            onchange="updateAgentCell(${index}, 'netCommission', parseFloat(this.value.replace(/,/g, '')) || 0)" 
+                            style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '800' : '400'}; ${isTotalRow ? 'color: var(--green);' : ''}" />`;
+    
+    tr.innerHTML = `
+      <td style="padding: 6px 4px;">${positionHtml}</td>
+      <td style="padding: 6px 4px;">${particularsHtml}</td>
+      <td style="padding: 6px 4px;">${rateHtml}</td>
+      <td style="padding: 6px 4px;">${grossHtml}</td>
+      <td style="padding: 6px 4px;">${wtRateHtml}</td>
+      <td style="padding: 6px 4px;">${wtHtml}</td>
+      <td style="padding: 6px 4px;">${netHtml}</td>
+    `;
+    
+    if (isTotalRow) {
+      tr.style.borderTop = '3px solid #000000';
+      tr.style.backgroundColor = '#f3f4f6';
+    }
+    
+    tbody.appendChild(tr);
+  });
+  
+  // Restore focus if possible
+  if (activeIndex >= 0 && activeIndex < agentRows.length) {
+    const rows = tbody.querySelectorAll('tr');
+    if (rows[activeIndex]) {
+      const inputs = rows[activeIndex].querySelectorAll('input, select');
+      if (inputs[activeField] && activeField < inputs.length) {
+        inputs[activeField].focus();
+        if (activeElement && activeElement.selectionStart !== undefined) {
+          inputs[activeField].setSelectionRange(activeElement.selectionStart, activeElement.selectionEnd);
+        }
+      }
+    }
+  }
+}
+
+function updateAgentCell(index, field, value) {
+  if (index < 0 || index >= agentRows.length) return;
+  if (isUpdatingTotal) return;
+  if (isTyping) return;
+  
+  const row = agentRows[index];
+  const isTotalRow = row.isTotal || false;
+  
+  const oldGross = row.grossCommission;
+  const oldRate = row.rate;
+  
+  row[field] = value;
+  
+  if (isTotalRow && (field === 'grossCommission' || field === 'withholdingTax' || field === 'netCommission' || field === 'rate')) {
+    isUpdatingTotal = true;
+    redistributeAgentTotalToRows(index, field, value);
+    isUpdatingTotal = false;
+    renderAgentTable();
+    return;
+  }
+  
+  if (field === 'rate' && !isTotalRow) {
+    const totalGross = getTotalGrossCommissionAgent();
+    const totalRate = getTotalRateExcludingTotalAgent();
+    if (totalRate > 0 && totalGross > 0) {
+      row.grossCommission = Math.round((row.rate / totalRate) * totalGross * 100) / 100;
+    }
+    row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+    row.netCommission = Math.round((row.grossCommission - row.withholdingTax) * 100) / 100;
+  }
+  
+  if (field === 'grossCommission' && !isTotalRow) {
+    const totalGross = getTotalGrossCommissionAgent();
+    const totalRate = getTotalRateExcludingTotalAgent();
+    if (totalGross > 0 && totalRate > 0) {
+      row.rate = Math.round((row.grossCommission / totalGross) * totalRate * 100) / 100;
+    }
+    row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+    row.netCommission = Math.round((row.grossCommission - row.withholdingTax) * 100) / 100;
+  }
+  
+  if (field === 'wtRate') {
+    row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+    row.netCommission = Math.round((row.grossCommission - row.withholdingTax) * 100) / 100;
+  }
+  
+  if (field === 'withholdingTax') {
+    row.netCommission = Math.round((row.grossCommission - row.withholdingTax) * 100) / 100;
+  }
+  
+  if (oldGross !== row.grossCommission || oldRate !== row.rate || field !== 'grossCommission') {
+    updateAgentTotalRow();
+    renderAgentTable();
+  }
+}
+
+function redistributeAgentTotalToRows(totalIndex, field, value) {
+  const totalRow = agentRows[totalIndex];
+  const prevRows = agentRows.slice(0, -1);
+  const numRows = prevRows.length;
+  
+  if (numRows === 0) return;
+  
+  const currentTotal = parseFloat(value) || 0;
+  
+  if (field === 'grossCommission') {
+    const totalRate = getTotalRateExcludingTotalAgent();
+    if (totalRate > 0 && currentTotal > 0) {
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        const newGross = Math.round((row.rate / totalRate) * currentTotal * 100) / 100;
+        row.grossCommission = newGross;
+        row.withholdingTax = Math.round(newGross * (row.wtRate / 100) * 100) / 100;
+        row.netCommission = Math.round((newGross - row.withholdingTax) * 100) / 100;
+      }
+    }
+  } else if (field === 'withholdingTax') {
+    const totalGross = prevRows.reduce((sum, r) => sum + r.grossCommission, 0);
+    if (totalGross > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalGross;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        row.withholdingTax = Math.round(row.grossCommission * ratio * 100) / 100;
+        row.netCommission = Math.round((row.grossCommission - row.withholdingTax) * 100) / 100;
+      }
+    }
+  } else if (field === 'netCommission') {
+    const totalGross = prevRows.reduce((sum, r) => sum + r.grossCommission, 0);
+    if (totalGross > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalGross;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        row.netCommission = Math.round(row.grossCommission * ratio * 100) / 100;
+        if (row.grossCommission > 0) {
+          const netRatio = row.netCommission / row.grossCommission;
+          row.withholdingTax = Math.round(row.grossCommission * (1 - netRatio) * 100) / 100;
+        }
+      }
+    }
+  } else if (field === 'rate') {
+    const totalRate = getTotalRateExcludingTotalAgent();
+    if (totalRate > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalRate;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        const newRate = Math.round((row.rate / totalRate) * currentTotal * 100) / 100;
+        row.rate = newRate;
+        const totalGross = getTotalGrossCommissionAgent();
+        if (totalGross > 0) {
+          row.grossCommission = Math.round((row.rate / currentTotal) * totalGross * 100) / 100;
+          row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+          row.netCommission = Math.round((row.grossCommission - row.withholdingTax) * 100) / 100;
+        }
+      }
+    }
+  }
+  
+  updateAgentTotalRow();
+}
+
+function updateAgentCellGross(index, value) {
+  const cleanValue = parseFloat(value.replace(/,/g, '')) || 0;
+  updateAgentCell(index, 'grossCommission', cleanValue);
+}
+
+function getTotalGrossCommissionAgent() {
+  let total = 0;
+  for (let i = 0; i < agentRows.length - 1; i++) {
+    total += agentRows[i].grossCommission || 0;
+  }
+  return total;
+}
+
+function getTotalRateExcludingTotalAgent() {
+  let total = 0;
+  for (let i = 0; i < agentRows.length - 1; i++) {
+    total += agentRows[i].rate || 0;
+  }
+  return total;
+}
+
+function updateAgentTotalRow() {
+  if (agentRows.length === 0) return;
+  
+  const totalIndex = agentRows.length - 1;
+  const totalRow = agentRows[totalIndex];
+  const prevRows = agentRows.slice(0, -1);
+  
+  const totalGross = prevRows.reduce((sum, r) => sum + (r.grossCommission || 0), 0);
+  const totalWT = prevRows.reduce((sum, r) => sum + (r.withholdingTax || 0), 0);
+  const totalNet = prevRows.reduce((sum, r) => sum + (r.netCommission || 0), 0);
+  const sumRates = prevRows.reduce((sum, r) => sum + (r.rate || 0), 0);
+  
+  const commRate = parseFloat(document.getElementById('agent-edit-comm-rate').value) || 0;
+  
+  totalRow.rate = commRate > 0 ? commRate : sumRates;
+  totalRow.grossCommission = totalGross;
+  totalRow.wtRate = 10;
+  totalRow.withholdingTax = totalWT;
+  totalRow.netCommission = totalNet;
+  totalRow.particulars = 'TOTAL';
+  totalRow.position = '';
+  totalRow.isTotal = true;
+}
+
+function getTotalGrossCommissionFromSlipAgent() {
+  if (window.currentSlipData) {
+    return window.currentSlipData.agentGrossComm || 0;
+  }
+  let total = 0;
+  for (let i = 0; i < agentRows.length - 1; i++) {
+    total += agentRows[i].grossCommission || 0;
+  }
+  return total > 0 ? total : 10000;
+}
+
+// ── Management Table Functions ──
+let managementRows = [];
+let isUpdatingTotal = false;
+let isTyping = false; // Prevent re-render during typing
+
+function getDefaultManagementRows() {
+  const devRate = parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0;
+  
+  const defaults = [
+    { position: 'SM', particulars: 'Sales Manager Commission', rate: Math.round(devRate * 0.20 * 100) / 100 },
+    { position: 'OM', particulars: 'Operations Manager Commission', rate: Math.round(devRate * 0.15 * 100) / 100 },
+    { position: 'COFOUNDER', particulars: 'Co-Founder Commission', rate: Math.round(devRate * 0.25 * 100) / 100 },
+    { position: 'FOUNDER', particulars: 'Founder Commission', rate: Math.round(devRate * 0.30 * 100) / 100 },
+    { position: 'FUNDS', particulars: 'Funds Allocation', rate: Math.round(devRate * 0.10 * 100) / 100 }
+  ];
+  
+  return defaults;
+}
+
+// --- Replace the existing initializeManagementTable function with this ---
+function initializeManagementTable() {
+  let devRate = 0;
+  let slipData = window.currentSlipData;
+
+  // --- If there's existing data, load it ---
+  if (slipData && slipData.managementRowsData && slipData.managementRowsData.length > 0) {
+    managementRows = slipData.managementRowsData.map(row => ({...row}));
+    // Ensure the total row is marked correctly
+    if (managementRows.length > 0 && !managementRows[managementRows.length - 1].isTotal) {
+      managementRows.push({
+        position: '',
+        particulars: 'TOTAL',
+        rate: slipData.commRate || 0,
+        grossCommission: 0,
+        vatShare: 0,
+        wtRate: 10,
+        withholdingTax: 0,
+        netCommission: 0,
+        isTotal: true
+      });
+      updateManagementTotalRow();
+    }
+    // Ensure developer comm rate field is set
+    document.getElementById('mgmt-edit-dev-comm-rate').value = slipData.commRate || 0;
+    renderManagementTable();
+    return;
+  }
+
+  // --- If no existing data, create defaults ---
+  if (slipData) {
+    const sale = currentCommissionsData.find(s => s['Sale ID'] === slipData.saleId);
+    if (sale) {
+      devRate = parseFloat(sale['Developer Comm Rate (%)']) || 0;
+    }
+  }
+  document.getElementById('mgmt-edit-dev-comm-rate').value = devRate;
+
+  const defaults = getDefaultManagementRows();
+  const totalGross = getTotalGrossCommissionFromSlip();
+  const totalRate = devRate || 100;
+
+  managementRows = defaults.map(row => {
+    let gross = 0;
+    if (totalRate > 0 && row.rate > 0) {
+      gross = Math.round((row.rate / totalRate) * totalGross * 100) / 100;
+    }
+    const vat = Math.round(gross * 0.12 * 100) / 100;
+    const wtRate = 10;
+    const wt = Math.round(gross * (wtRate / 100) * 100) / 100;
+    const net = Math.round((gross - vat - wt) * 100) / 100;
+
+    return {
+      ...row,
+      grossCommission: gross,
+      vatShare: vat,
+      wtRate: wtRate,
+      withholdingTax: wt,
+      netCommission: net
+    };
+  });
+
+  managementRows.push({
+    position: '',
+    particulars: 'TOTAL',
+    rate: devRate,
+    grossCommission: 0,
+    vatShare: 0,
+    wtRate: 10,
+    withholdingTax: 0,
+    netCommission: 0,
+    isTotal: true
+  });
+
+  updateManagementTotalRow();
+  renderManagementTable();
+}
+
+function renderManagementTable() {
+  const tbody = document.getElementById('mgmt-table-body');
+  if (!tbody) return;
+  
+  // Store current focus to restore later
+  const activeElement = document.activeElement;
+  let activeIndex = -1;
+  let activeField = '';
+  
+  if (activeElement && activeElement.closest && activeElement.closest('#mgmt-table-body')) {
+    const tr = activeElement.closest('tr');
+    if (tr) {
+      activeIndex = parseInt(tr.dataset.index);
+      const td = activeElement.closest('td');
+      if (td) {
+        const ths = td.parentElement.querySelectorAll('td');
+        for (let i = 0; i < ths.length; i++) {
+          if (ths[i] === td) {
+            activeField = i;
+            break;
+          }
+        }
+      }
+    }
+  }
+  
+  tbody.innerHTML = '';
+  
+  managementRows.forEach((row, index) => {
+    const tr = document.createElement('tr');
+    tr.dataset.index = index;
+    const isTotalRow = row.isTotal || false;
+    
+    // Position dropdown
+    let positionHtml = '';
+    if (isTotalRow) {
+      positionHtml = '<span style="font-weight:700; color:var(--blue);">—</span>';
+    } else {
+      const positionOptions = ['SM', 'SUPERVISOR', 'OM', 'COFOUNDER', 'FOUNDER', 'FUNDS'];
+      positionHtml = `<select onchange="updateManagementCell(${index}, 'position', this.value)" style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px;">`;
+      positionOptions.forEach(opt => {
+        positionHtml += `<option value="${opt}" ${row.position === opt ? 'selected' : ''}>${opt}</option>`;
+      });
+      positionHtml += `</select>`;
+    }
+    
+    // Particulars
+    let particularsHtml = '';
+    if (isTotalRow) {
+      particularsHtml = `<input type="text" value="TOTAL" 
+                               onchange="updateManagementCell(${index}, 'particulars', this.value)" 
+                               style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; font-weight:700; color:var(--blue);" />`;
+    } else {
+      particularsHtml = `<input type="text" value="${esc(row.particulars)}" 
+                               onchange="updateManagementCell(${index}, 'particulars', this.value)" 
+                               style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px;" />`;
+    }
+    
+    // Rate
+    let rateHtml = '';
+    if (isTotalRow) {
+      rateHtml = `<input type="number" step="0.01" value="${row.rate}" 
+                         onchange="updateManagementCell(${index}, 'rate', parseFloat(this.value) || 0)" 
+                         style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight:700; color:var(--blue);" />`;
+    } else {
+      rateHtml = `<input type="number" step="0.01" value="${row.rate}" 
+                         onchange="updateManagementCell(${index}, 'rate', parseFloat(this.value) || 0)" 
+                         style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right;" />`;
+    }
+    
+    // Gross Commission - use onchange instead of oninput
+    const grossHtml = `<input type="text" value="${formatCurrencyRaw(row.grossCommission)}" 
+                             onchange="updateManagementCellGross(${index}, this.value)" 
+                             style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '700' : '400'}; ${isTotalRow ? 'color:var(--blue);' : ''}" />`;
+    
+    // VAT Share
+    const vatHtml = `<input type="text" value="${formatCurrencyRaw(row.vatShare)}" 
+                            onchange="updateManagementCell(${index}, 'vatShare', parseFloat(this.value.replace(/,/g, '')) || 0)" 
+                            style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '700' : '400'}; ${isTotalRow ? 'color:var(--blue);' : ''}" />`;
+    
+    // WT Rate
+    const wtRateHtml = `<input type="number" step="0.01" value="${row.wtRate}" 
+                               onchange="updateManagementCell(${index}, 'wtRate', parseFloat(this.value) || 0)" 
+                               style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right;" />`;
+    
+    // Withholding Tax
+    const wtHtml = `<input type="text" value="${formatCurrencyRaw(row.withholdingTax)}" 
+                           onchange="updateManagementCell(${index}, 'withholdingTax', parseFloat(this.value.replace(/,/g, '')) || 0)" 
+                           style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '700' : '400'}; ${isTotalRow ? 'color:var(--blue);' : ''}" />`;
+    
+    // Net Commission
+    const netHtml = `<input type="text" value="${formatCurrencyRaw(row.netCommission)}" 
+                            onchange="updateManagementCell(${index}, 'netCommission', parseFloat(this.value.replace(/,/g, '')) || 0)" 
+                            style="width:100%; padding:4px 6px; border:1px solid var(--gray-200); border-radius:4px; font-family:inherit; font-size:12px; text-align:right; font-weight: ${isTotalRow ? '800' : '400'}; ${isTotalRow ? 'color: var(--green);' : ''}" />`;
+    
+    // Actions
+    let actionsHtml = '';
+    if (isTotalRow) {
+      actionsHtml = '<span style="color:var(--gray-400);">—</span>';
+    } else {
+      actionsHtml = `<button class="btn btn-sm btn-secondary" onclick="removeManagementRow(${index})" style="padding: 2px 8px; font-size: 10px;">✕</button>`;
+    }
+    
+    tr.innerHTML = `
+      <td style="padding: 6px 4px;">${positionHtml}</td>
+      <td style="padding: 6px 4px;">${particularsHtml}</td>
+      <td style="padding: 6px 4px;">${rateHtml}</td>
+      <td style="padding: 6px 4px;">${grossHtml}</td>
+      <td style="padding: 6px 4px;">${vatHtml}</td>
+      <td style="padding: 6px 4px;">${wtRateHtml}</td>
+      <td style="padding: 6px 4px;">${wtHtml}</td>
+      <td style="padding: 6px 4px;">${netHtml}</td>
+      <td style="padding: 6px 4px; text-align: center;">${actionsHtml}</td>
+    `;
+    
+    if (isTotalRow) {
+      tr.style.borderTop = '3px solid #000000';
+      tr.style.backgroundColor = '#f3f4f6';
+    }
+    
+    tbody.appendChild(tr);
+  });
+  
+  // Restore focus if possible
+  if (activeIndex >= 0 && activeIndex < managementRows.length) {
+    const rows = tbody.querySelectorAll('tr');
+    if (rows[activeIndex]) {
+      const inputs = rows[activeIndex].querySelectorAll('input, select');
+      if (inputs[activeField] && activeField < inputs.length) {
+        inputs[activeField].focus();
+        // Keep cursor position
+        if (activeElement && activeElement.selectionStart !== undefined) {
+          inputs[activeField].setSelectionRange(activeElement.selectionStart, activeElement.selectionEnd);
+        }
+      }
+    }
+  }
+}
+
+function updateManagementCell(index, field, value) {
+  if (index < 0 || index >= managementRows.length) return;
+  if (isUpdatingTotal) return;
+  if (isTyping) return; // Don't update during typing
+  
+  const row = managementRows[index];
+  const isTotalRow = row.isTotal || false;
+  
+  // Store old values for comparison
+  const oldGross = row.grossCommission;
+  const oldRate = row.rate;
+  
+  row[field] = value;
+  
+  // If total row is being edited, redistribute to rows above
+  if (isTotalRow && (field === 'grossCommission' || field === 'vatShare' || field === 'withholdingTax' || field === 'netCommission' || field === 'rate')) {
+    isUpdatingTotal = true;
+    redistributeTotalToRows(index, field, value);
+    isUpdatingTotal = false;
+    renderManagementTable();
+    return;
+  }
+  
+  // If rate changed, recalculate gross commission based on rate
+  if (field === 'rate' && !isTotalRow) {
+    const totalGross = getTotalGrossCommission();
+    const totalRate = getTotalRateExcludingTotal();
+    if (totalRate > 0 && totalGross > 0) {
+      row.grossCommission = Math.round((row.rate / totalRate) * totalGross * 100) / 100;
+    }
+    row.vatShare = Math.round(row.grossCommission * 0.12 * 100) / 100;
+    row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+    row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+  }
+  
+  // If gross changed, recalculate rate
+  if (field === 'grossCommission' && !isTotalRow) {
+    const totalGross = getTotalGrossCommission();
+    const totalRate = getTotalRateExcludingTotal();
+    if (totalGross > 0 && totalRate > 0) {
+      row.rate = Math.round((row.grossCommission / totalGross) * totalRate * 100) / 100;
+    }
+    row.vatShare = Math.round(row.grossCommission * 0.12 * 100) / 100;
+    row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+    row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+  }
+  
+  // If VAT changed, recalculate net
+  if (field === 'vatShare') {
+    row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+  }
+  
+  // If WT Rate changed, recalculate withholding and net
+  if (field === 'wtRate') {
+    row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+    row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+  }
+  
+  // If withholding changed, recalculate net
+  if (field === 'withholdingTax') {
+    row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+  }
+  
+  // Only re-render if values actually changed
+  if (oldGross !== row.grossCommission || oldRate !== row.rate || field !== 'grossCommission') {
+    updateManagementTotalRow();
+    renderManagementTable();
+  }
+}
+
+function redistributeTotalToRows(totalIndex, field, value) {
+  const totalRow = managementRows[totalIndex];
+  const prevRows = managementRows.slice(0, -1);
+  const numRows = prevRows.length;
+  
+  if (numRows === 0) return;
+  
+  const currentTotal = parseFloat(value) || 0;
+  
+  if (field === 'grossCommission') {
+    const totalRate = getTotalRateExcludingTotal();
+    if (totalRate > 0 && currentTotal > 0) {
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        const newGross = Math.round((row.rate / totalRate) * currentTotal * 100) / 100;
+        row.grossCommission = newGross;
+        row.vatShare = Math.round(newGross * 0.12 * 100) / 100;
+        row.withholdingTax = Math.round(newGross * (row.wtRate / 100) * 100) / 100;
+        row.netCommission = Math.round((newGross - row.vatShare - row.withholdingTax) * 100) / 100;
+      }
+    }
+  } else if (field === 'vatShare') {
+    const totalGross = prevRows.reduce((sum, r) => sum + r.grossCommission, 0);
+    if (totalGross > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalGross;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        row.vatShare = Math.round(row.grossCommission * ratio * 100) / 100;
+        row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+      }
+    }
+  } else if (field === 'withholdingTax') {
+    const totalGross = prevRows.reduce((sum, r) => sum + r.grossCommission, 0);
+    if (totalGross > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalGross;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        row.withholdingTax = Math.round(row.grossCommission * ratio * 100) / 100;
+        row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+      }
+    }
+  } else if (field === 'netCommission') {
+    const totalGross = prevRows.reduce((sum, r) => sum + r.grossCommission, 0);
+    if (totalGross > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalGross;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        row.netCommission = Math.round(row.grossCommission * ratio * 100) / 100;
+        const currentNet = row.grossCommission - row.vatShare - row.withholdingTax;
+        if (currentNet > 0) {
+          const netRatio = row.netCommission / currentNet;
+          row.vatShare = Math.round(row.vatShare * netRatio * 100) / 100;
+          row.withholdingTax = Math.round(row.withholdingTax * netRatio * 100) / 100;
+        }
+      }
+    }
+  } else if (field === 'rate') {
+    const totalRate = getTotalRateExcludingTotal();
+    if (totalRate > 0 && currentTotal > 0) {
+      const ratio = currentTotal / totalRate;
+      for (let i = 0; i < prevRows.length; i++) {
+        const row = prevRows[i];
+        const newRate = Math.round((row.rate / totalRate) * currentTotal * 100) / 100;
+        row.rate = newRate;
+        const totalGross = getTotalGrossCommission();
+        if (totalGross > 0) {
+          row.grossCommission = Math.round((row.rate / currentTotal) * totalGross * 100) / 100;
+          row.vatShare = Math.round(row.grossCommission * 0.12 * 100) / 100;
+          row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+          row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+        }
+      }
+    }
+  }
+  
+  updateManagementTotalRow();
+}
+
+function updateManagementCellGross(index, value) {
+  const cleanValue = parseFloat(value.replace(/,/g, '')) || 0;
+  updateManagementCell(index, 'grossCommission', cleanValue);
+}
+
+function getTotalGrossCommission() {
+  let total = 0;
+  for (let i = 0; i < managementRows.length - 1; i++) {
+    total += managementRows[i].grossCommission || 0;
+  }
+  return total;
+}
+
+function getTotalRateExcludingTotal() {
+  let total = 0;
+  for (let i = 0; i < managementRows.length - 1; i++) {
+    total += managementRows[i].rate || 0;
+  }
+  return total;
+}
+
+function updateManagementTotalRow() {
+  if (managementRows.length === 0) return;
+  
+  const totalIndex = managementRows.length - 1;
+  const totalRow = managementRows[totalIndex];
+  const prevRows = managementRows.slice(0, -1);
+  
+  const totalGross = prevRows.reduce((sum, r) => sum + (r.grossCommission || 0), 0);
+  const totalVat = prevRows.reduce((sum, r) => sum + (r.vatShare || 0), 0);
+  const totalWT = prevRows.reduce((sum, r) => sum + (r.withholdingTax || 0), 0);
+  const totalNet = prevRows.reduce((sum, r) => sum + (r.netCommission || 0), 0);
+  const sumRates = prevRows.reduce((sum, r) => sum + (r.rate || 0), 0);
+  
+  const devRate = parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0;
+  
+  totalRow.rate = devRate > 0 ? devRate : sumRates;
+  totalRow.grossCommission = totalGross;
+  totalRow.vatShare = totalVat;
+  totalRow.wtRate = 10;
+  totalRow.withholdingTax = totalWT;
+  totalRow.netCommission = totalNet;
+  totalRow.particulars = 'TOTAL';
+  totalRow.position = '';
+  totalRow.isTotal = true;
+}
+
+function addManagementRow() {
+  const newRow = {
+    position: 'SM',
+    particulars: 'New Commission',
+    rate: 0,
+    grossCommission: 0,
+    vatShare: 0,
+    wtRate: 10,
+    withholdingTax: 0,
+    netCommission: 0,
+    isTotal: false
+  };
+  
+  managementRows.splice(managementRows.length - 1, 0, newRow);
+  
+  const devRate = parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0;
+  const totalRows = managementRows.length - 1;
+  
+  if (totalRows > 0) {
+    const equalRate = Math.round((devRate / totalRows) * 100) / 100;
+    let sum = 0;
+    for (let i = 0; i < managementRows.length - 1; i++) {
+      managementRows[i].rate = equalRate;
+      sum += equalRate;
+    }
+    const lastIdx = managementRows.length - 2;
+    managementRows[lastIdx].rate = Math.round((devRate - (sum - equalRate)) * 100) / 100;
+  }
+  
+  const totalGross = getTotalGrossCommissionFromSlip();
+  const totalRate = getTotalRateExcludingTotal();
+  if (totalRate > 0 && totalGross > 0) {
+    for (let i = 0; i < managementRows.length - 1; i++) {
+      const row = managementRows[i];
+      row.grossCommission = Math.round((row.rate / totalRate) * totalGross * 100) / 100;
+      row.vatShare = Math.round(row.grossCommission * 0.12 * 100) / 100;
+      row.withholdingTax = Math.round(row.grossCommission * (row.wtRate / 100) * 100) / 100;
+      row.netCommission = Math.round((row.grossCommission - row.vatShare - row.withholdingTax) * 100) / 100;
+    }
+  }
+  
+  updateManagementTotalRow();
+  renderManagementTable();
+}
+
+function getTotalGrossCommissionFromSlip() {
+  if (window.currentSlipData) {
+    return window.currentSlipData.agentGrossComm || 0;
+  }
+  let total = 0;
+  for (let i = 0; i < managementRows.length - 1; i++) {
+    total += managementRows[i].grossCommission || 0;
+  }
+  return total > 0 ? total : 10000;
+}
+
+function removeManagementRow(index) {
+  if (managementRows[index].isTotal) {
+    toast('Cannot remove total row', 'error');
+    return;
+  }
+  
+  if (managementRows.length <= 2) {
+    toast('Cannot remove - at least one row must remain', 'error');
+    return;
+  }
+  
+  managementRows.splice(index, 1);
+  
+  const devRate = parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0;
+  const totalRows = managementRows.length - 1;
+  if (totalRows > 0) {
+    const equalRate = Math.round((devRate / totalRows) * 100) / 100;
+    let sum = 0;
+    for (let i = 0; i < managementRows.length - 1; i++) {
+      managementRows[i].rate = equalRate;
+      sum += equalRate;
+    }
+    const lastIdx = managementRows.length - 2;
+    managementRows[lastIdx].rate = Math.round((devRate - (sum - equalRate)) * 100) / 100;
+  }
+  
+  updateManagementTotalRow();
+  renderManagementTable();
+}
+
+function resetManagementTable() {
+  const devRate = parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0;
+  const defaults = getDefaultManagementRows();
+  const totalGross = getTotalGrossCommissionFromSlip();
+  const totalRate = devRate || 100;
+  
+  managementRows = defaults.map(row => {
+    let gross = 0;
+    if (totalRate > 0 && row.rate > 0) {
+      gross = Math.round((row.rate / totalRate) * totalGross * 100) / 100;
+    }
+    const vat = Math.round(gross * 0.12 * 100) / 100;
+    const wtRate = 10;
+    const wt = Math.round(gross * (wtRate / 100) * 100) / 100;
+    const net = Math.round((gross - vat - wt) * 100) / 100;
+    
+    return {
+      ...row,
+      grossCommission: gross,
+      vatShare: vat,
+      wtRate: wtRate,
+      withholdingTax: wt,
+      netCommission: net,
+      isTotal: false
+    };
+  });
+  
+  managementRows.push({
+    position: '',
+    particulars: 'TOTAL',
+    rate: devRate,
+    grossCommission: 0,
+    vatShare: 0,
+    wtRate: 10,
+    withholdingTax: 0,
+    netCommission: 0,
+    isTotal: true
+  });
+  
+  updateManagementTotalRow();
+  renderManagementTable();
+  toast('Table reset to default', 'success');
+}
+
+function formatCurrencyRaw(value) {
+  if (!value) return '0.00';
+  const num = parseFloat(value) || 0;
+  return num.toFixed(2);
+}
+
+
+// --- Replace the existing editCommissionSlip function with this ---
+function editCommissionSlip() {
+  if (!window.currentSlipData) {
+    toast('No slip data to edit', 'error');
+    return;
+  }
+
+  const data = window.currentSlipData;
+
+  // Populate agent view fields
+  document.getElementById('agent-edit-release-date').value = data.paymentDate || '';
+  document.getElementById('agent-edit-sale-id').value = data.saleId || '';
+  document.getElementById('agent-edit-agent').value = data.salesAgent || '';
+  document.getElementById('agent-edit-buyer').value = data.buyerName || '';
+  document.getElementById('agent-edit-unit').value = data.unitId || '';
+  document.getElementById('agent-edit-developer').value = data.developer || '';
+  document.getElementById('agent-edit-project').value = data.project || '';
+  document.getElementById('agent-edit-tcp').value = fmt(data.tcp);
+  document.getElementById('agent-edit-comm-rate').value = data.commRate;
+  document.getElementById('agent-edit-prepared-by').value = 'Sheila Mae F. Fajutagana';
+  document.getElementById('agent-edit-checked-by').value = 'Gabriel V. Libacao Jr.';
+
+  // Populate management view fields (keep as is)
+  document.getElementById('mgmt-edit-release-date').value = data.paymentDate || '';
+  document.getElementById('mgmt-edit-sale-id').value = data.saleId || '';
+  document.getElementById('mgmt-edit-agent').value = data.salesAgent || '';
+  document.getElementById('mgmt-edit-buyer').value = data.buyerName || '';
+  document.getElementById('mgmt-edit-unit').value = data.unitId || '';
+  document.getElementById('mgmt-edit-developer').value = data.developer || '';
+  document.getElementById('mgmt-edit-project').value = data.project || '';
+  document.getElementById('mgmt-edit-tcp').value = fmt(data.tcp);
+  document.getElementById('mgmt-edit-prepared-by').value = 'Sheila Mae F. Fajutagana';
+  document.getElementById('mgmt-edit-checked-by').value = 'Gabriel V. Libacao Jr.';
+  document.getElementById('mgmt-edit-dev-comm-rate').value = data.commRate || 0;
+
+  // Restore agent rows if they exist
+  if (data.agentRowsData && data.agentRowsData.length > 0) {
+    agentRows = data.agentRowsData.map(row => ({...row}));
+    if (agentRows.length > 0 && !agentRows[agentRows.length - 1].isTotal) {
+      agentRows.push({
+        position: '',
+        particulars: 'TOTAL',
+        rate: parseFloat(document.getElementById('agent-edit-comm-rate').value) || 0,
+        grossCommission: 0,
+        wtRate: 10,
+        withholdingTax: 0,
+        netCommission: 0,
+        isTotal: true
+      });
+      updateAgentTotalRow();
+    }
+    renderAgentTable();
+  } else {
+    if (agentRows.length === 0) {
+      initializeAgentTable();
+    } else {
+      renderAgentTable();
+    }
+  }
+
+  // Restore management rows if they exist
+  if (data.managementRowsData && data.managementRowsData.length > 0) {
+    managementRows = data.managementRowsData.map(row => ({...row}));
+    if (managementRows.length > 0 && !managementRows[managementRows.length - 1].isTotal) {
+      managementRows.push({
+        position: '',
+        particulars: 'TOTAL',
+        rate: parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0,
+        grossCommission: 0,
+        vatShare: 0,
+        wtRate: 10,
+        withholdingTax: 0,
+        netCommission: 0,
+        isTotal: true
+      });
+      updateManagementTotalRow();
+    }
+    renderManagementTable();
+  } else {
+    if (managementRows.length === 0) {
+      initializeManagementTable();
+    } else {
+      renderManagementTable();
+    }
+  }
+
+  // Set default view to agent
+  setSlipLevel('agent');
+
+  // Close slip modal, open editor
+  closeModal('modal-slip');
+  document.getElementById('modal-slip-editor').classList.add('open');
+}
+
+// ── Updated showSlipPreview function ──
+function showSlipPreview() {
+  let updatedData;
+  
+  if (currentSlipLevel === 'agent') {
+    // Gather data from agent view - use the agent table
+    const totalRowIndex = agentRows.length - 1;
+    const totalRow = totalRowIndex >= 0 ? agentRows[totalRowIndex] : null;
+    
+    if (!totalRow) {
+      toast('Error: Total row not found.', 'error');
+      return;
+    }
+    
+    const commRate = parseFloat(document.getElementById('agent-edit-comm-rate').value) || 0;
+    const totalGross = totalRow.grossCommission || 0;
+    const totalWT = totalRow.withholdingTax || 0;
+    const totalNet = totalRow.netCommission || 0;
+    
+    updatedData = {
+      saleId: document.getElementById('agent-edit-sale-id').value,
+      paymentDate: document.getElementById('agent-edit-release-date').value,
+      salesAgent: document.getElementById('agent-edit-agent').value,
+      buyerName: document.getElementById('agent-edit-buyer').value,
+      unitId: document.getElementById('agent-edit-unit').value,
+      developer: document.getElementById('agent-edit-developer').value,
+      project: document.getElementById('agent-edit-project').value,
+      tcp: parseFloat(document.getElementById('agent-edit-tcp').value.replace(/,/g, '')) || 0,
+      commRate: commRate,
+      releasePercent: 100,
+      agentGrossComm: totalGross,
+      agentWithholdingTax: totalWT,
+      paymentAmount: totalNet,
+      paymentType: window.currentSlipData ? window.currentSlipData.paymentType : 'dp',
+      agentNetComm: totalNet,
+      agentRowsData: agentRows.map(row => ({...row}))
+    };
+  } else {
+    // Management level - keep as is
+    const totalRowIndex = managementRows.length - 1;
+    const totalRow = totalRowIndex >= 0 ? managementRows[totalRowIndex] : null;
+    
+    if (!totalRow) {
+      toast('Error: Total row not found. Please reset the table.', 'error');
+      return;
+    }
+    
+    const devRate = parseFloat(document.getElementById('mgmt-edit-dev-comm-rate').value) || 0;
+    const totalGross = totalRow.grossCommission || 0;
+    const totalWT = totalRow.withholdingTax || 0;
+    const totalNet = totalRow.netCommission || 0;
+    
+    updatedData = {
+      saleId: document.getElementById('mgmt-edit-sale-id').value || document.getElementById('agent-edit-sale-id').value,
+      paymentDate: document.getElementById('mgmt-edit-release-date').value || document.getElementById('agent-edit-release-date').value,
+      salesAgent: document.getElementById('mgmt-edit-agent').value || document.getElementById('agent-edit-agent').value,
+      buyerName: document.getElementById('mgmt-edit-buyer').value || document.getElementById('agent-edit-buyer').value,
+      unitId: document.getElementById('mgmt-edit-unit').value || document.getElementById('agent-edit-unit').value,
+      developer: document.getElementById('mgmt-edit-developer').value || document.getElementById('agent-edit-developer').value,
+      project: document.getElementById('mgmt-edit-project').value || document.getElementById('agent-edit-project').value,
+      tcp: parseFloat((document.getElementById('mgmt-edit-tcp').value || document.getElementById('agent-edit-tcp').value || '0').replace(/,/g, '')) || 0,
+      commRate: devRate,
+      releasePercent: 100,
+      agentGrossComm: totalGross,
+      agentWithholdingTax: totalWT,
+      paymentAmount: totalNet,
+      paymentType: window.currentSlipData ? window.currentSlipData.paymentType : 'dp',
+      agentNetComm: totalNet,
+      managementRowsData: managementRows.map(row => ({...row}))
+    };
+  }
+  
+  // Update current data
+  window.currentSlipData = { ...window.currentSlipData, ...updatedData };
+  
+  // Close editor, show updated slip
+  closeModal('modal-slip-editor');
+  
+  // Update footer buttons
+  const modalFoot = document.querySelector('#modal-slip .modal-foot');
+  if (modalFoot) {
+    modalFoot.innerHTML = `
+      <button class="btn btn-outline" onclick="closeModal('modal-slip')">Close</button>
+      <button class="btn btn-sm btn-outline" onclick="editCommissionSlip()" style="margin-right: auto;">✏️ Edit</button>
+      <button class="btn btn-primary" onclick="downloadSlipAsPDF()">📄 Download PDF</button>
+      <button class="btn btn-green" onclick="downloadSlipAsJPG()">🖼️ Download JPG</button>
+    `;
+  }
+  
+  renderMilestoneSlip(window.currentSlipData);
+  document.getElementById('modal-slip').classList.add('open');
+  
+  toast('Slip updated successfully!', 'success');
+}
+
+function showInvoice(saleId, type, paymentDate, amount, percentage) {
+  // Find the sale data
+  let sale = currentMilestoneSaleData;
+  if (!sale || sale['Sale ID'] !== saleId) {
+    sale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+  }
+  
+  if (!sale) {
+    toast('Sale not found', 'error');
+    return;
+  }
+  
+  // ============================================================
+  // GET DEVELOPER INFORMATION
+  // ============================================================
+
+  let developerName = sale['Developer'] || '';
+  let developerAddress = sale['Developer Address'] || '';
+  let developerTin = sale['Developer TIN'] || '';
+
+  // Default tax rates
+  let developerVatRate = 0;
+  let developerWithholdingRate = 0;
+
+  // Find developer from Developers data
+  if (developerName) {
+
+    const devInfo = allDevelopers.find(d =>
+      String(d['Developer Name'] || '').trim().toLowerCase() ===
+      String(developerName || '').trim().toLowerCase()
+    );
+
+    if (devInfo) {
+
+      // Developer TIN
+      developerTin =
+        devInfo['TIN'] ||
+        developerTin ||
+        '';
+
+      // Developer Address
+      developerAddress =
+        devInfo['Developer Address'] ||
+        developerAddress ||
+        '';
+
+      // ========================================================
+      // VAT RATE FROM DEVELOPER SHEET
+      // ========================================================
+
+      const vatFromDeveloper =
+        parseFloat(devInfo['VAT (%)']);
+
+      if (!isNaN(vatFromDeveloper)) {
+        developerVatRate =
+          vatFromDeveloper;
+      }
+
+      // ========================================================
+      // WITHHOLDING TAX FROM DEVELOPER SHEET
+      // ========================================================
+
+      const whtFromDeveloper =
+        parseFloat(devInfo['Withholding Tax (%)']);
+
+      if (!isNaN(whtFromDeveloper)) {
+        developerWithholdingRate =
+          whtFromDeveloper;
+      }
+
+      console.log(
+        'Invoice Developer:',
+        developerName
+      );
+
+      console.log(
+        'Developer VAT:',
+        developerVatRate + '%'
+      );
+
+      console.log(
+        'Developer Withholding Tax:',
+        developerWithholdingRate + '%'
+      );
+    }
+  }
+  
+  // Check if TIN exists
+  const hasDeveloperTin = Boolean(
+  developerTin && developerTin.trim() !== ''
+  );
+  
+  // Get sale details
+  const saleIdValue = sale['Sale ID'] || '';
+  const saleIdNumber = saleIdValue.replace('SALE-', '');
+  const billingNumber = 'BI000' + saleIdNumber;
+  
+  const reservationDateRaw = sale['Reservation Date'] || '';
+  const unitId = sale['Unit ID'] || '';
+  const buyerName = sale["Buyer's Name"] || '';
+  const dpTerm = sale['DP Term'] || '';
+  const dpTranche = parseInt(sale['DP Tranche']) || 4;
+  
+  // Format dates - handle both MM/DD/YYYY and other formats
+  function formatDateLong(dateStr) {
+    if (!dateStr) return '';
+    
+    // Try to parse the date string
+    let dateObj = null;
+    
+    // Check if it's in MM/DD/YYYY format
+    const parts = dateStr.split('/');
+    if (parts.length === 3) {
+      const month = parseInt(parts[0]);
+      const day = parseInt(parts[1]);
+      const year = parseInt(parts[2]);
+      if (!isNaN(month) && !isNaN(day) && !isNaN(year)) {
+        dateObj = new Date(year, month - 1, day);
+      }
+    }
+    
+    // If not parsed, try as a Date object or string
+    if (!dateObj || isNaN(dateObj.getTime())) {
+      dateObj = new Date(dateStr);
+    }
+    
+    // If still invalid, return original
+    if (isNaN(dateObj.getTime())) {
+      return dateStr;
+    }
+    
+    return dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+  
+  const formattedReservationDate = formatDateLong(reservationDateRaw);
+  const formattedDueDate = formatDateLong(paymentDate);
+  
+  // Calculate Terms - FIXED: "Every n month(s)"
+  let terms = '--';
+  const dpMonths = extractDPMonths(dpTerm);
+  if (dpMonths > 0 && dpTranche > 0) {
+    const interval = Math.floor(dpMonths / dpTranche);
+    if (interval > 0) {
+      terms = 'Every ' + interval + ' month' + (interval > 1 ? 's' : '');
+    }
+  }
+  
+  // Determine Item Code
+  const itemCode = type === 'dp' ? 'DP' : 'LTO';
+  
+  // Determine Status
+  const commissionStatus = sale['Commission Status'] || '0%';
+  const status = (commissionStatus === '100%' || commissionStatus === '100.0%') ? 'Full Comm' : 'Pending';
+  
+  // Get the percentage value without % sign
+  const percentValue = typeof percentage === 'string' ? parseFloat(percentage) : percentage;
+  const displayPercentage = percentValue.toFixed(1);
+  
+  // Build Bill From text
+  const billFrom = `Inner SPARC Realty Corporation
+  BLK 26 LOT 4 PH 3 AVIDA RESIDENCES STA CATALINA SALAWAG
+  DASMARIÑAS CITY CAVITE 4114
+  TIN: 625-453-930-00000`;
+  
+  // Build Bill To text
+  const billTo = `${developerName}
+  ${developerAddress}
+  VAT-REG TIN: ${hasDeveloperTin ? developerTin : 'Not Provided'}
+  Business Style: ${developerName}`;
+    
+  // Build Description - NOW WITH PROPER BUYER'S NAME
+  const description = `Commission Claim for Unit ${unitId} sold to ${buyerName || 'N/A'}`;
+
+  // ============================================================
+  // CALCULATE INVOICE TAX
+  // ============================================================
+
+  // Gross/stage amount is VAT-inclusive
+  const netOfVatForInvoice =
+    Math.round(
+      (
+        amount /
+        (1 + developerVatRate / 100)
+      ) * 100
+    ) / 100;
+
+  // Withholding tax is based on Net of VAT
+  const lessTaxForInvoice =
+    Math.round(
+      (
+        netOfVatForInvoice *
+        developerWithholdingRate /
+        100
+      ) * 100
+    ) / 100;
+  
+  // Store data for preview
+  window.invoiceEditorData = {
+    sale: sale,
+    type: type,
+    billingNumber: billingNumber,
+    itemCode: itemCode,
+    billFrom: billFrom,
+    billTo: billTo,
+    reservationDate: formattedReservationDate,
+    dueDate: formattedDueDate,
+    terms: terms,
+    status: status,
+    description: description,
+    quantity: 1,
+    amount: amount,
+    percentage: displayPercentage,
+    lessTax: lessTaxForInvoice,
+    developerName: developerName,
+    developerAddress: developerAddress,
+    developerTin: developerTin
+  };
+  
+  // Populate the editor form (hidden, just for data storage)
+  document.getElementById('invoice-billing-number').value = billingNumber;
+  document.getElementById('invoice-item-code').value = itemCode;
+  document.getElementById('invoice-bill-from').value = billFrom;
+  document.getElementById('invoice-bill-to').value = billTo;
+  document.getElementById('invoice-reservation-date').value = formattedReservationDate;
+  document.getElementById('invoice-due-date').value = formattedDueDate;
+  document.getElementById('invoice-terms').value = terms;
+  document.getElementById('invoice-status').value = status;
+  document.getElementById('invoice-description').value = description;
+  document.getElementById('invoice-quantity').value = 1;
+  document.getElementById('invoice-amount').value = formatCurrency(amount);
+  document.getElementById('invoice-percentage').value = displayPercentage;
+  document.getElementById('invoice-less-tax').value = lessTaxForInvoice.toFixed(2);
+  
+  // Go directly to preview instead of showing editor
+  showInvoicePreview();
+}
+
+function showInvoicePreview() {
+  // Gather data from editor form
+  const billingNumber = document.getElementById('invoice-billing-number').value;
+  const itemCode = document.getElementById('invoice-item-code').value;
+  const billFrom = document.getElementById('invoice-bill-from').value;
+  const billTo = document.getElementById('invoice-bill-to').value;
+  const reservationDate = document.getElementById('invoice-reservation-date').value;
+  const dueDate = document.getElementById('invoice-due-date').value;
+  const terms = document.getElementById('invoice-terms').value;
+  const status = document.getElementById('invoice-status').value;
+  const description = document.getElementById('invoice-description').value;
+  const quantity = document.getElementById('invoice-quantity').value || 1;
+  const amountRaw = document.getElementById('invoice-amount').value.replace(/[₱,]/g, '').trim();
+  const amount = parseFloat(amountRaw) || 0;
+  const percentage = document.getElementById('invoice-percentage').value;
+  const lessTax = parseFloat(document.getElementById('invoice-less-tax').value) || 0;
+  
+  // Get the stored sale data
+  const sale = window.invoiceEditorData ? window.invoiceEditorData.sale : null;
+  
+  // Calculate net commission payable
+  const netPayable = amount - lessTax;
+  
+  // Net of VAT — same 12% VAT assumption used in the Company Milestone summary table
+  const INVOICE_VAT_RATE = 0.12;
+  const netOfVat = Math.round((amount / (1 + INVOICE_VAT_RATE)) * 100) / 100;
+  
+  // Build the invoice HTML
+  const invoiceHtml = `
+    <div id="invoice-content" style="font-family: 'Montserrat', sans-serif; background: white; color: #000000; max-height: 70vh; overflow-y: auto; padding-right: 8px; position: relative; padding-top: 64.41mm; padding-bottom: 25.4mm; padding-left: 25.4mm; padding-right: 25.4mm; display: flex; flex-direction: column; min-height: 100%;">
+      
+      <!-- Background Image -->
+      <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;">
+        <img src="https://i.imgur.com/qo995Cx.png" 
+             style="width: 100%; height: 100%; object-fit: cover; object-position: top center;" 
+             alt="Invoice background" />
+      </div>
+      
+      <!-- Content Foreground -->
+      <div style="position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1;">
+        
+        <!-- Header -->
+        <h2 style="text-align: center; color: #000000; font-size: 20px; font-weight: 800; margin: 0 0 24px; letter-spacing: 2px;">BILLING STATEMENT / INVOICE</h2>
+        
+        <!-- Billing # -->
+        <div style="margin-bottom: 12px; font-size: 11px;">
+          <span style="font-weight: 700;">BILLING #:</span> ${esc(billingNumber)}
+        </div>
+        
+        <!-- Billing Info -->
+        <div style="display: flex; justify-content: space-between; margin: 4px 0 16px; font-size: 11px; border-bottom: 1px solid #cccccc; padding-bottom: 12px;">
+          <div style="flex: 1; white-space: pre-line;">
+            <p style="font-weight: 700; margin: 0 0 4px;">BILL FROM:</p>
+            ${esc(billFrom).replace(/\n/g, '<br>')}
+          </div>
+          <div style="flex: 1; text-align: right; white-space: pre-line;">
+            <p style="font-weight: 700; margin: 0 0 4px;">BILL TO:</p>
+            ${esc(billTo).replace(/\n/g, '<br>')}
+          </div>
+        </div>
+        
+        <!-- Billing Details -->
+        <div style="margin: 12px 0 16px; font-size: 11px;">
+          <p style="font-weight: 700; margin: 0 0 6px 0;">BILLING DETAILS:</p>
+          <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div><span style="font-weight: 700;">Reservation Date:</span> ${esc(reservationDate)}</div>
+            <div><span style="font-weight: 700;">Due Date:</span> ${esc(dueDate)}</div>
+            <div><span style="font-weight: 700;">Terms:</span> ${esc(terms)}</div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div style="margin: 16px 0 12px; overflow: visible;">
+          <table style="width: 100%; border-collapse: collapse; border: 1px solid #e5e7eb; font-size: 10px;">
+            <thead>
+              <tr style="background-color: var(--blue); color: #ffffff; border-bottom: 2px solid #000000;">
+                <th style="padding: 8px 6px; text-align: left; font-weight: 700; color: #ffffff; white-space: nowrap;">Item Code</th>
+                <th style="padding: 8px 6px; text-align: left; font-weight: 700; color: #ffffff;">Description</th>
+                <th style="padding: 8px 6px; text-align: center; font-weight: 700; color: #ffffff; white-space: nowrap;">Qty</th>
+                <th style="padding: 8px 6px; text-align: right; font-weight: 700; color: #ffffff; white-space: nowrap;">Amount</th>
+                <th style="padding: 8px 6px; text-align: center; font-weight: 700; color: #ffffff; white-space: nowrap;">Due Date</th>
+                <th style="padding: 8px 6px; text-align: center; font-weight: 700; color: #ffffff; white-space: nowrap;">Status</th>
+                <th style="padding: 8px 6px; text-align: right; font-weight: 700; color: #ffffff; white-space: nowrap;">Percentage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 6px 5px; font-weight: 700; white-space: nowrap;">${esc(itemCode)}</td>
+                <td style="padding: 6px 5px; word-wrap: break-word; min-width: 80px;">${esc(description)}</td>
+                <td style="padding: 6px 5px; text-align: center; white-space: nowrap;">${esc(quantity)}</td>
+                <td style="padding: 6px 5px; text-align: right; white-space: nowrap; font-weight: 600;">${formatCurrency(amount)}</td>
+                <td style="padding: 6px 5px; text-align: center; white-space: nowrap;">${esc(dueDate)}</td>
+                <td style="padding: 6px 5px; text-align: center; font-weight: 700; color: ${status === 'Full Comm' ? '#1c7d38' : '#FF9132'}; white-space: nowrap;">${esc(status)}</td>
+                <td style="padding: 6px 5px; text-align: right; white-space: nowrap;">${esc(percentage)}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+                <!-- Summary -->
+        <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+          <div style="padding: 12px 20px; background: var(--gray-50); border-radius: 8px; font-size: 12px; min-width: 320px; border: 1px solid var(--gray-200);">
+            <p style="font-weight: 700; font-size: 13px; margin: 0 0 8px 0; text-align: left;">SUMMARY</p>
+            <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #e5e7eb;">
+              <span style="font-weight: 700;">Net Commission</span>
+              <span style="white-space: nowrap;">${formatCurrency(amount)}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #e5e7eb;">
+              <span style="font-weight: 700;">Net of VAT</span>
+              <span style="white-space: nowrap; color: var(--blue);">${formatCurrency(netOfVat)}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #e5e7eb;">
+              <span style="font-weight: 700;">Less Tax</span>
+              <span style="white-space: nowrap;">${formatCurrency(lessTax)}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 4px 0; font-weight: 800; font-size: 12px; border-top: 2px solid #000000; margin-top: 4px; padding-top: 8px;">
+              <span>Net Commission Payable</span>
+              <span style="color: var(--green); white-space: nowrap;">${formatCurrency(netPayable)}</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Verified By Signatures -->
+        <div style="margin-top: 24px;">
+          <div style="font-weight: 700; font-size: 12px; margin-bottom: 16px; text-align: left;">Prepared and Verified by:</div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; width: 100%;">
+            <!-- Left: Accounting Officer -->
+            <div style="text-align: left; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;">
+              <div style="margin-bottom: -10px; position: relative; z-index: 1;">
+                <img src="https://i.imgur.com/os9eiOd.png" style="width: 70px; height: auto; display: block;" alt="Signature" onerror="this.style.display='none'; this.outerHTML='<div style=\\'width:70px; height:28px; border-bottom:2px solid #000; margin-bottom:4px;\\'></div>'" />
+              </div>
+              <div style="font-weight: 700; font-size: 11px; padding-top: 6px; position: relative; z-index: 0;">Sheila Mae F. Fajutagana</div>
+              <div style="font-size: 10px; color: var(--gray-600);">Accounting Officer</div>
+            </div>
+            
+            <!-- Center: Operations Manager -->
+            <div style="text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;">
+              <div style="margin-bottom: -10px; position: relative; z-index: 1;">
+                <img src="https:\x2f\x2fi.imgur.com/Q37srpL.png" style="width: 70px; height: auto; display: block; margin: 0 auto;" alt="Signature" onerror="this.style.display='none'; this.outerHTML='<div style=\\'width:70px; height:28px; border-bottom:2px solid #000; margin:0 auto; margin-bottom:4px;\\'></div>'" />
+              </div>
+              <div style="font-weight: 700; font-size: 11px; padding-top: 6px; position: relative; z-index: 0;">Charlene L. Dellosa</div>
+              <div style="font-size: 10px; color: var(--gray-600);">Operations Manager</div>
+            </div>
+            
+            <!-- Right: CEO/Founder -->
+            <div style="text-align: right; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;">
+              <div style="margin-bottom: -35px; position: relative; z-index: 1;">
+                <img src="https:\x2f\x2fi.imgur.com/U3ERF9g.png" style="width: 70px; height: auto; display: block; margin-left: auto;" alt="Signature" onerror="this.style.display='none'; this.outerHTML='<div style=\\'width:70px; height:28px; border-bottom:2px solid #000; margin-left:auto; margin-bottom:4px;\\'></div>'" />
+              </div>
+              <div style="font-weight: 700; font-size: 11px; padding-top: 6px; position: relative; z-index: 0;">Gabriel V. Libacao Jr.</div>
+              <div style="font-size: 10px; color: var(--gray-600);">Chief Executive Officer</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spacer to push footer to bottom -->
+        <div style="flex: 1; min-height: 10px;"></div>
+
+        <!-- Footer - pushed to bottom -->
+        <div style="margin-top: auto; text-align: center; font-size: 10px; color: #000000; border-top: 1px solid #cccccc; padding-top: 12px; width: 100%;">
+          <div style="text-align: center; font-size: 10px; overflow: visible; word-break: break-all;">
+            <span>Thank you for your business! • Payment due by ${esc(dueDate)}</span>
+          </div>
+          <div style="text-align: center; margin-top: 4px; font-size: 9px; color: var(--gray-600); overflow: visible; word-break: break-word;">
+            Contact: (046) 458-0706 • innersparcrealtyservices@gmail.com • https://www.innersparcrealty.com/
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  // Close the editor modal
+  closeModal('modal-invoice-editor');
+  
+  // Update the slip modal
+  const modalHead = document.querySelector('#modal-slip .modal-head h3');
+  if (modalHead) modalHead.textContent = '🧾 Billing Statement / Invoice';
+  
+  const modalFoot = document.querySelector('#modal-slip .modal-foot');
+  if (modalFoot) {
+    modalFoot.innerHTML = `
+      <button class="btn btn-outline" onclick="closeModal('modal-slip')">Close</button>
+      <button class="btn btn-sm btn-outline" onclick="editInvoice()" style="margin-right: auto;">✏️ Edit</button>
+      <button class="btn btn-primary" onclick="downloadInvoiceAsPDF()">📄 Download PDF</button>
+      <button class="btn btn-green" onclick="downloadInvoiceAsJPG()">🖼️ Download JPG</button>
+    `;
+  }
+  
+  const modal = document.querySelector('#modal-slip .modal');
+  if (modal) modal.style.maxWidth = '800px';
+  
+  document.getElementById('slip-content').innerHTML = invoiceHtml;
+  document.getElementById('modal-slip').classList.add('open');
+  
+  // Store invoice data for download functions
+  window.currentInvoiceData = {
+    sale: sale || {},
+    type: window.invoiceEditorData ? window.invoiceEditorData.type : '',
+    billingNumber: billingNumber,
+    itemCode: itemCode,
+    billFrom: billFrom,
+    billTo: billTo,
+    reservationDate: reservationDate,
+    dueDate: dueDate,
+    terms: terms,
+    status: status,
+    description: description,
+    quantity: quantity,
+    amount: amount,
+    percentage: percentage,
+    lessTax: lessTax,
+    netOfVat: netOfVat,
+    netPayable: netPayable
+  };
+}
+
+function editInvoice() {
+  // Close the preview modal
+  closeModal('modal-slip');
+  
+  // Re-open the editor modal with current data
+  if (window.currentInvoiceData) {
+    const data = window.currentInvoiceData;
+    document.getElementById('invoice-billing-number').value = data.billingNumber || '';
+    document.getElementById('invoice-item-code').value = data.itemCode || '';
+    document.getElementById('invoice-bill-from').value = data.billFrom || '';
+    document.getElementById('invoice-bill-to').value = data.billTo || '';
+    document.getElementById('invoice-reservation-date').value = data.reservationDate || '';
+    document.getElementById('invoice-due-date').value = data.dueDate || '';
+    document.getElementById('invoice-terms').value = data.terms || '';
+    document.getElementById('invoice-status').value = data.status || '';
+    document.getElementById('invoice-description').value = data.description || '';
+    document.getElementById('invoice-quantity').value = data.quantity || 1;
+    document.getElementById('invoice-amount').value = formatCurrency(data.amount || 0);
+    document.getElementById('invoice-percentage').value = data.percentage || '';
+    document.getElementById('invoice-less-tax').value = (data.lessTax || 0).toFixed(2);
+  }
+  
+  document.getElementById('modal-invoice-editor').classList.add('open');
+}
+
+function downloadInvoiceAsPDF() {
+  if (!window.currentInvoiceData) {
+    toast('Invoice data not found', 'error');
+    return;
+  }
+  
+  showLoading('Generating PDF...');
+  
+  const data = window.currentInvoiceData;
+  const sale = data.sale;
+  
+  const imgUrl = 'https:\x2f\x2fi.imgur.com/qo995Cx.png';
+  
+  fetch(imgUrl)
+    .then(response => response.blob())
+    .then(blob => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    })
+    .then(base64Image => {
+      // Get invoice content from the modal
+      const invoiceElement = document.querySelector('#invoice-content');
+      if (!invoiceElement) {
+        throw new Error('Invoice content not found');
+      }
+      
+      // Clone the invoice content to avoid modifying the displayed one
+      const clone = invoiceElement.cloneNode(true);
+      
+      // Fix the background image in the clone
+      const bgImg = clone.querySelector('img[src="https:\x2f\x2fi.imgur.com/qo995Cx.png"]');
+      if (bgImg) {
+        bgImg.src = base64Image;
+      }
+      
+      // Create container for canvas capture with proper A4 dimensions
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '794px'; // A4 width in pixels at 96dpi
+      container.style.height = '1123px'; // A4 height in pixels at 96dpi
+      container.style.overflow = 'hidden';
+      container.style.background = 'white';
+      container.style.padding = '0';
+      container.style.margin = '0';
+      container.appendChild(clone);
+      document.body.appendChild(container);
+      
+      // Ensure the clone has proper dimensions
+      clone.style.width = '100%';
+      clone.style.height = '100%';
+      clone.style.maxHeight = 'none';
+      clone.style.padding = '64.41mm 25.4mm 25.4mm 25.4mm';
+      clone.style.boxSizing = 'border-box';
+      clone.style.overflow = 'hidden';
+      
+      setTimeout(() => {
+        html2canvas(container, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: 1123,
+          logging: false
+        }).then(canvas => {
+          const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+          
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF('p', 'mm', 'a4');
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+          
+          pdf.addImage(jpgDataUrl, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+          
+          const fileName = `Invoice_${sale['Sale ID']}_${sale['Developer']}.pdf`;
+          pdf.save(fileName);
+          
+          document.body.removeChild(container);
+          hideLoading();
+          toast('✅ PDF downloaded successfully!', 'success');
+        }).catch(err => {
+          console.error('Error generating PDF:', err);
+          document.body.removeChild(container);
+          hideLoading();
+          toast('❌ Error generating PDF: ' + err.message, 'error');
+        });
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Error loading background image:', err);
+      hideLoading();
+      toast('❌ Error loading background image: ' + err.message, 'error');
+    });
+}
+
+function downloadInvoiceAsJPG() {
+  if (!window.currentInvoiceData) {
+    toast('Invoice data not found', 'error');
+    return;
+  }
+  
+  showLoading('Generating JPG...');
+  
+  const data = window.currentInvoiceData;
+  const sale = data.sale;
+  
+  const imgUrl = 'https:\x2f\x2fi.imgur.com/qo995Cx.png';
+  
+  fetch(imgUrl)
+    .then(response => response.blob())
+    .then(blob => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    })
+    .then(base64Image => {
+      const invoiceElement = document.querySelector('#invoice-content');
+      if (!invoiceElement) {
+        throw new Error('Invoice content not found');
+      }
+      
+      const clone = invoiceElement.cloneNode(true);
+      
+      const bgImg = clone.querySelector('img[src="https:\x2f\x2fi.imgur.com/qo995Cx.png"]');
+      if (bgImg) {
+        bgImg.src = base64Image;
+      }
+      
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '794px';
+      container.style.height = '1123px';
+      container.style.overflow = 'hidden';
+      container.style.background = 'white';
+      container.style.padding = '0';
+      container.style.margin = '0';
+      container.appendChild(clone);
+      document.body.appendChild(container);
+      
+      clone.style.width = '100%';
+      clone.style.height = '100%';
+      clone.style.maxHeight = 'none';
+      clone.style.padding = '64.41mm 25.4mm 25.4mm 25.4mm';
+      clone.style.boxSizing = 'border-box';
+      clone.style.overflow = 'hidden';
+      
+      setTimeout(() => {
+        html2canvas(container, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: 1123,
+          logging: false
+        }).then(canvas => {
+          const link = document.createElement('a');
+          link.download = `Invoice_${sale['Sale ID']}_${sale['Developer']}.jpg`;
+          link.href = canvas.toDataURL('image/jpeg', 0.95);
+          link.click();
+          
+          document.body.removeChild(container);
+          hideLoading();
+          toast('✅ JPG downloaded successfully!', 'success');
+        }).catch(err => {
+          console.error('Error generating JPG:', err);
+          document.body.removeChild(container);
+          hideLoading();
+          toast('❌ Error generating JPG: ' + err.message, 'error');
+        });
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Error loading background image:', err);
+      hideLoading();
+      toast('❌ Error loading background image: ' + err.message, 'error');
+    });
+}
+
+function printCertificate() {
+  if (!window.currentCertificateData) {
+    toast('Certificate data not found', 'error');
+    return;
+  }
+  
+  const data = window.currentCertificateData;
+  const sale = data.sale;
+  
+  // Print layout (A4 format with background image and proper margins)
+  const printHtml = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>Certificate of Full Payment</title>
+        <meta charset="UTF-8">
+        <style>
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          @page { 
+            size: A4; 
+            margin: 0;
+          }
+          body { 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Montserrat', sans-serif;
+            background: white;
+            color: #000000;
+            min-height: 100vh;
+            position: relative;
+          }
+          .certificate-container {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            position: relative;
+            overflow: hidden;
+            padding-top: 64.41mm;
+            padding-bottom: 25.4mm;
+            padding-left: 12mm;
+            padding-right: 12mm;
+          }
+          .bg-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0;
+            pointer-events: none;
+          }
+          .bg-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+          }
+          .content {
+            position: relative;
+            z-index: 1;
+          }
+          .title {
+            text-align: center;
+            color: #000000;
+            font-size: 28px;
+            font-weight: 800;
+            margin: 0 0 24px;
+            letter-spacing: 2px;
+          }
+          .body-text {
+            text-align: justify;
+            line-height: 1.8;
+            font-size: 13px;
+            margin: 20px 0;
+            text-indent: 48px;
+            color: #000000;
+          }
+          .breakdown-title {
+            color: #000000;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 24px 0 12px;
+            text-align: center;
+          }
+          .breakdown-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #e5e7eb;
+            font-size: 12px;
+            margin: 16px 0;
+          }
+          .breakdown-table th {
+            background-color: #f3f4f6;
+            border-bottom: 2px solid #000000;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 700;
+          }
+          .breakdown-table th:nth-child(2),
+          .breakdown-table th:nth-child(3) {
+            text-align: right;
+          }
+          .breakdown-table td {
+            padding: 8px;
+            border-bottom: 1px solid #e5e7eb;
+          }
+          .breakdown-table td:nth-child(2),
+          .breakdown-table td:nth-child(3) {
+            text-align: right;
+          }
+          .signature {
+            margin-top: 30px;
+            text-align: center;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          .signature p {
+            margin: 4px 0;
+          }
+          .signature-name {
+            font-weight: 800;
+            font-size: 14px;
+            margin-top: 32px;
+          }
+          .signature-line {
+            width: 200px;
+            height: 1px;
+            background: #000000;
+            margin: 12px auto 0;
+          }
+          .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 10px;
+            color: #000000;
+            border-top: 1px solid #cccccc;
+            padding-top: 12px;
+            width: 100%;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          .footer > div {
+            width: 100%;
+          }
+          .footer span {
+            display: inline-block;
+          }
+          @media print {
+            body {
+              margin: 0;
+              padding: 0;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="certificate-container">
+          <div class="bg-image">
+            <img src="https:\x2f\x2fi.imgur.com/qo995Cx.png" alt="Certificate background" />
+          </div>
+          <div class="content">
+            <div class="title">CERTIFICATE OF FULL PAYMENT</div>
+            
+            <div class="body-text">
+              This is to certify that <strong>Inner SPARC Realty Corporation</strong> has consolidated the sales commission of 
+              <strong>${esc(sale['Sales Agent'])}</strong> with a sale on <strong>${sale['Reservation Date']}</strong> 
+              at <strong>${esc(sale['Unit ID'])}, ${esc(sale['Project'])}, ${esc(sale['Developer'])}</strong> 
+              with a TSP of <strong>${data.tspWords} (${formatCurrency(data.computedTSP)})</strong>, 
+              and has fully paid the Net Commission amounting to <strong>${data.netWords} (${formatCurrency(data.agentNetComm)})</strong>.
+            </div>
+            
+            <div class="breakdown-title">FULL BREAKDOWN</div>
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th>Schedule of Release</th>
+                  <th>Amount</th>
+                  <th>Percentage</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.breakdownRows}
+              </tbody>
+            </table>
+            
+            <div class="body-text">
+              This certificate was issued on ${formatDateOrdinal(new Date())} and shall be used for whatever legal purpose it may serve.
+            </div>
+            
+            <div class="signature">
+              <p>Signed and Acknowledged by,</p>
+              <div class="signature-name">Gabriel V. Libacao Jr.</div>
+              <p style="font-size: 11px;">President / Founder</p>
+              <div class="signature-line"></div>
+            </div>
+          </div>
+          
+          <div class="footer">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+              <div style="flex: 1; text-align: right; overflow: hidden;">
+                <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+              </div>
+              <span style="white-space: nowrap; flex-shrink: 0;">This is computer-generated, no signature required.</span>
+              <div style="flex: 1; text-align: left; overflow: hidden;">
+                <span style="display: block; white-space: nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+  
+  const printWindow = window.open('', '_blank');
+  printWindow.document.write(printHtml);
+  printWindow.document.close();
+  printWindow.print();
+  printWindow.onafterprint = () => printWindow.close();
+}
+
+function numberToWords(num) {
+  // Basic implementation – expand as needed
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  
+  function convert(n) {
+    if (n === 0) return 'Zero';
+    let word = '';
+    if (Math.floor(n / 1000000) > 0) {
+      word += convert(Math.floor(n / 1000000)) + ' Million ';
+      n %= 1000000;
+    }
+    if (Math.floor(n / 1000) > 0) {
+      word += convert(Math.floor(n / 1000)) + ' Thousand ';
+      n %= 1000;
+    }
+    if (Math.floor(n / 100) > 0) {
+      word += convert(Math.floor(n / 100)) + ' Hundred ';
+      n %= 100;
+    }
+    if (n > 0) {
+      if (word !== '') word += 'and ';
+      if (n < 10) word += ones[n];
+      else if (n < 20) word += teens[n - 10];
+      else {
+        word += tens[Math.floor(n / 10)];
+        if (n % 10 > 0) word += '-' + ones[n % 10];
+      }
+    }
+    return word.trim();
+  }
+  
+  const whole = Math.floor(num);
+  const cents = Math.round((num - whole) * 100);
+  let result = convert(whole) + ' Pesos';
+  if (cents > 0) result += ` and ${convert(cents)} Centavos`;
+  return result;
+}
+
+
+
+
+// Enable Cash Advance inline editing
+function enableCashAdvanceEdit(saleId, currentAmount) {
+  // Hide the text display, show the edit container
+  document.getElementById('cash-advance-display-container').style.display = 'none';
+  document.getElementById('cash-advance-edit-container').style.display = 'inline';
+  
+  // Set the input value
+  const input = document.getElementById('cash-advance-edit-input');
+  input.value = currentAmount;
+  input.focus();
+  input.select();
+  
+  // Store the current amount for cancel
+  document.getElementById('cash-advance-edit-container').dataset.originalAmount = currentAmount;
+}
+
+// Cancel Cash Advance edit
+// cancelCashAdvanceEdit() moved to Milestone.html (used only by the Milestone Scheduler component).
+
+// Confirm Cash Advance edit
+// confirmCashAdvanceEdit() moved to Milestone.html (used only by the Milestone Scheduler component).
+
+// Update the editCashAdvanceFromSummary function to use the new inline edit
+
+// Keep this version of editCashAdvanceFromSummary (the one using inline editing)
+function editCashAdvanceFromSummary(saleId, currentAmount) {
+  enableCashAdvanceEdit(saleId, currentAmount);
+}
+
+function showInlineEdit(editIcon, saleId, index, currentAmount, totalInstallments) {
+  // Check if this installment has already been released
+  const parentItem = editIcon.closest('.milestone-timeline-item');
+  const statusButton = parentItem ? parentItem.querySelector('.btn-success, .btn-secondary') : null;
+  const isReleased = statusButton && statusButton.textContent.includes('Released');
+  
+  if (isReleased) {
+    toast('Cannot edit amount after commission has been released', 'error');
+    return;
+  }
+  
+  const amountDiv = editIcon.parentElement;
+  const originalHtml = amountDiv.innerHTML;
+  const currentValue = currentAmount;
+  
+  // Create container for inline edit
+  amountDiv.innerHTML = '';
+  
+  // Create input field - simple number input with step
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.value = currentValue.toFixed(2);
+  input.step = '0.01';
+  input.min = '0';
+  input.style.width = '140px';
+  input.style.padding = '6px 8px';
+  input.style.borderRadius = '4px';
+  input.style.border = '1px solid var(--blue)';
+  input.style.fontSize = '13px';
+  input.style.fontWeight = '600';
+  input.style.textAlign = 'right';
+  
+  // Create save button
+  const saveBtn = document.createElement('button');
+  saveBtn.innerHTML = '✓ Save';
+  saveBtn.style.marginLeft = '8px';
+  saveBtn.style.padding = '4px 10px';
+  saveBtn.style.borderRadius = '4px';
+  saveBtn.style.border = 'none';
+  saveBtn.style.backgroundColor = 'var(--green)';
+  saveBtn.style.color = 'white';
+  saveBtn.style.cursor = 'pointer';
+  saveBtn.style.fontSize = '11px';
+  saveBtn.style.fontWeight = '600';
+  
+  // Create cancel button
+  const cancelBtn = document.createElement('button');
+  cancelBtn.innerHTML = '✗ Cancel';
+  cancelBtn.style.marginLeft = '5px';
+  cancelBtn.style.padding = '4px 10px';
+  cancelBtn.style.borderRadius = '4px';
+  cancelBtn.style.border = 'none';
+  cancelBtn.style.backgroundColor = 'var(--gray-600)';
+  cancelBtn.style.color = 'white';
+  cancelBtn.style.cursor = 'pointer';
+  cancelBtn.style.fontSize = '11px';
+  cancelBtn.style.fontWeight = '600';
+  
+  // Create button container
+  const buttonContainer = document.createElement('div');
+  buttonContainer.style.display = 'inline-block';
+  buttonContainer.style.marginLeft = '8px';
+  buttonContainer.appendChild(saveBtn);
+  buttonContainer.appendChild(cancelBtn);
+  
+  // Add input and buttons to amount div
+  amountDiv.appendChild(input);
+  amountDiv.appendChild(buttonContainer);
+  
+  // Handle save
+  saveBtn.onclick = () => {
+    let rawValue = input.value;
+    let newAmount = parseFloat(rawValue);
+    
+    if (isNaN(newAmount) || newAmount < 0) {
+      toast('Please enter a valid positive amount.', 'error');
+      return;
+    }
+    
+    newAmount = Math.round(newAmount * 100) / 100;
+    
+    if (newAmount <= 0) {
+      toast('Amount must be greater than zero.', 'error');
+      return;
+    }
+    
+    saveInlineEdit(saleId, index, currentAmount, newAmount, totalInstallments, amountDiv, originalHtml);
+  };
+  
+  // Handle cancel
+  cancelBtn.onclick = () => {
+    amountDiv.innerHTML = originalHtml;
+  };
+  
+  // Handle enter key
+  input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      let rawValue = input.value;
+      let newAmount = parseFloat(rawValue);
+      
+      if (isNaN(newAmount) || newAmount < 0) {
+        toast('Please enter a valid positive amount.', 'error');
+        return;
+      }
+      
+      newAmount = Math.round(newAmount * 100) / 100;
+      
+      if (newAmount <= 0) {
+        toast('Amount must be greater than zero.', 'error');
+        return;
+      }
+      
+      saveInlineEdit(saleId, index, currentAmount, newAmount, totalInstallments, amountDiv, originalHtml);
+    }
+  });
+  
+  input.focus();
+  input.select();
+}
+
+function saveInlineEdit(saleId, index, oldAmount, newAmount, totalInstallments, amountDiv, originalHtml) {
+  // Ensure newAmount has 2 decimal places
+  newAmount = Math.round(newAmount * 100) / 100;
+  
+  showLoading('Updating DP release amounts...');
+  
+  let releaseAmounts = [];
+  let saleData = null;
+  
+  // First, get current release amounts from the sheet and sale data
+  API.getDPReleaseAmounts(saleId)
+    .then(result => {
+      if (!result.success) throw new Error(result.error);
+      releaseAmounts = result.amounts;
+      return API.getCommissions(new Date().getFullYear());
+    })
+    .then((commissions) => {
+      if (commissions && Array.isArray(commissions)) {
+        saleData = commissions.find(s => s['Sale ID'] === saleId);
+        if (!saleData) throw new Error('Sale not found');
+      }
+      
+      // Initialize release amounts if needed
+      if (!releaseAmounts.length || releaseAmounts.length !== totalInstallments) {
+        const agentNetComm = parseFloat(saleData['Agent Net Comm (₱)']) || 0;
+        const milestoneRatio = saleData['Milestone Ratio'] || '80/20';
+        const dpTranche = parseInt(saleData['DP Tranche']) || totalInstallments;
+        const [dpPercent] = milestoneRatio.split('/').map(p => parseFloat(p));
+        const dpTotalAmount = agentNetComm * (dpPercent / 100);
+        const perInstallment = dpTotalAmount / dpTranche;
+        releaseAmounts = Array(dpTranche).fill(perInstallment);
+      }
+      
+      return { success: true, amounts: releaseAmounts };
+    })
+    .then(() => {
+      // Store the original amounts
+      const originalAmounts = [...releaseAmounts];
+      const originalTotal = originalAmounts.reduce((a, b) => a + b, 0);
+      
+      // Get the original loan takeout amount
+      const originalLoanAmount = parseFloat(saleData['Loan Takeout Amount']) || 0;
+      const agentNetComm = parseFloat(saleData['Agent Net Comm (₱)']) || 0;
+      
+      // Update the current index with new amount
+      releaseAmounts[index] = newAmount;
+      
+      // Calculate the remaining total for succeeding installments
+      const remainingInstallments = totalInstallments - index - 1;
+      
+      if (remainingInstallments > 0) {
+        // Calculate the total of changed and preceding installments
+        let fixedTotal = 0;
+        for (let i = 0; i <= index; i++) {
+          fixedTotal += releaseAmounts[i];
+        }
+        
+        // Remaining total = original total - fixed total
+        const remainingTotal = originalTotal - fixedTotal;
+        
+        // Distribute equally to succeeding installments
+        const newPerInstallment = remainingTotal / remainingInstallments;
+        
+        for (let i = index + 1; i < totalInstallments; i++) {
+          releaseAmounts[i] = Math.round(newPerInstallment * 100) / 100;
+        }
+      }
+      
+      // Round all DP amounts to 2 decimal places
+      releaseAmounts = releaseAmounts.map(amt => Math.round(amt * 100) / 100);
+      
+      // Verify the total matches original total (within rounding)
+      const newDPTotal = releaseAmounts.reduce((a, b) => a + b, 0);
+      const totalDiff = Math.abs(newDPTotal - originalTotal);
+      
+      if (totalDiff > 0.1) {
+        // If total changed, adjust the last installment to match
+        const lastIndex = totalInstallments - 1;
+        const sumWithoutLast = releaseAmounts.slice(0, lastIndex).reduce((a, b) => a + b, 0);
+        releaseAmounts[lastIndex] = Math.round((originalTotal - sumWithoutLast) * 100) / 100;
+      }
+      
+      // Recalculate Loan Takeout amount based on new DP total
+      // Loan Takeout = Agent Net Comm - New DP Total
+      const newDPTotalFinal = releaseAmounts.reduce((a, b) => a + b, 0);
+      const newLoanAmount = Math.round((agentNetComm - newDPTotalFinal) * 100) / 100;
+      
+      // Save both DP amounts and Loan Takeout amount
+      return Promise.all([
+        API.updateDPReleaseAmounts(saleId, releaseAmounts),
+        API.updateLoanTakeoutAmount(saleId, newLoanAmount)
+      ]);
+    })
+    .then(() => {
+      toast('DP release amounts and loan takeout updated successfully', 'success');
+      
+      // Update the display with new amount
+      const newDisplayAmount = releaseAmounts[index];
+      amountDiv.innerHTML = `<span class="amount-display">₱${newDisplayAmount.toFixed(2)}</span>
+                             <i class="fas fa-edit" style="cursor:pointer; margin-left:8px; color:var(--blue);" onclick="showInlineEdit(this, '${saleId}', ${index}, ${newDisplayAmount}, ${totalInstallments})"></i>`;
+      
+      // Refresh the preview to show updated amounts
+      setTimeout(() => {
+        loadSavedReleaseStatus(saleId).then(savedData => {
+          if (currentMilestoneSaleData && currentMilestoneSaleData['Sale ID'] === saleId) {
+            currentMilestoneSaleData = savedData;
+          }
+          updateMilestonePreviewLive(savedData);
+        });
+        loadMilestoneData();
+      }, 500);
+    })
+    .catch(err => {
+      console.error('Error:', err);
+      toast('Error: ' + err.message, 'error');
+      amountDiv.innerHTML = originalHtml;
+    })
+    .finally(() => {
+      hideLoading();
+    });
+}
+
+async function releaseAllCommissions() {
+  if (!currentMilestoneSaleData) {
+    toast('No sale data available', 'error');
+    return;
+  }
+  
+  const saleId = currentMilestoneSaleData['Sale ID'];
+  const agentNetComm = parseFloat(currentMilestoneSaleData['Agent Net Comm (₱)']) || 0;
+  
+  if (agentNetComm <= 0) {
+    toast('Invalid commission amount', 'error');
+    return;
+  }
+  
+  // Confirm with user
+  const confirmed = confirm(`Are you sure you want to release ALL commissions for this sale?\n\nTotal amount to release: ₱${fmt(agentNetComm)}\n\nThis will mark all DP installments and Loan Takeout as RELEASED.`);
+  
+  if (!confirmed) return;
+  
+  showLoading('Releasing all commissions...');
+  
+  try {
+    // Update the Released Commission directly to the full amount
+    const result = await API.updateCommissionRelease(saleId, 'full', agentNetComm, true);
+    
+    if (result.success) {
+      toast(`All commissions released! 100% of total commission released`, 'success');
+      
+      // Reload all data to refresh displays
+      await loadCommissions();
+      await loadMilestoneData();
+      
+      // Update current milestone data
+      if (currentMilestoneSaleData && currentMilestoneSaleData['Sale ID'] === saleId) {
+        const updatedSale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+        if (updatedSale) {
+          currentMilestoneSaleData = updatedSale;
+        }
+      }
+      
+      // Refresh the modal preview
+      const savedData = await loadSavedReleaseStatus(saleId);
+      updateMilestonePreviewLive(savedData);
+      
+    } else {
+      toast('Error: ' + result.error, 'error');
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function toggleCommissionStatus(button, saleId, releaseType, amount, paymentDate) {
+  const isCurrentlyReleased = button.textContent.includes('Released');
+  const newStatus = isCurrentlyReleased ? 'Pending' : 'Released';
+  const isReleased = (newStatus === 'Released');
+  
+  console.log(`Toggling ${releaseType}: current=${isCurrentlyReleased}, new=${newStatus}, amount=${amount}`);
+  
+  showLoading('Updating commission status...');
+  try {
+    const result = await API.updateCommissionRelease(saleId, releaseType, amount, isReleased);
+    console.log('Update result:', result);
+    
+    if (result.success) {
+      toast(`Commission ${newStatus.toLowerCase()}! ${result.percentage}% of total commission released`, 'success');
+      
+      if (isReleased) {
+        button.className = 'btn btn-sm btn-success';
+        button.innerHTML = '✅ Released';
+      } else {
+        button.className = 'btn btn-sm btn-secondary';
+        button.innerHTML = '⏳ Pending';
+      }
+      
+      await loadCommissions();
+      await loadMilestoneData();
+      
+      if (currentMilestoneSaleData && currentMilestoneSaleData['Sale ID'] === saleId) {
+        const updatedSale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+        if (updatedSale) {
+          currentMilestoneSaleData = updatedSale;
+        }
+      }
+      
+      const savedData = await loadSavedReleaseStatus(saleId);
+      updateMilestonePreviewLive(savedData);
+      
+    } else {
+      toast('Error: ' + result.error, 'error');
+      // Revert button
+      if (isReleased) {
+        button.className = 'btn btn-sm btn-secondary';
+        button.innerHTML = '⏳ Pending';
+      } else {
+        button.className = 'btn btn-sm btn-success';
+        button.innerHTML = '✅ Released';
+      }
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+    if (isReleased) {
+      button.className = 'btn btn-sm btn-secondary';
+      button.innerHTML = '⏳ Pending';
+    } else {
+      button.className = 'btn btn-sm btn-success';
+      button.innerHTML = '✅ Released';
+    }
+  } finally {
+    hideLoading();
+  }
+}
+
+async function toggleCashAdvanceStatus(button, saleId, cashAdvanceAmount) {
+  const currentStatus = button.textContent.includes('Released') ? 'Released' : 'Pending';
+  const newStatus = currentStatus === 'Released' ? 'Pending' : 'Released';
+  const isReleased = (newStatus === 'Released');
+  
+  // Calculate agent's portion of cash advance
+  let sale = currentMilestoneSaleData;
+  if (!sale || sale['Sale ID'] !== saleId) {
+    sale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+  }
+  
+  const devRate = parseFloat(sale['Developer Comm Rate (%)']) || 0;
+  const agentRate = parseFloat(sale['Agent Comm Rate (%)']) || 0;
+  
+  let agentCashAdvance = cashAdvanceAmount;
+  if (devRate > 0 && cashAdvanceAmount > 0) {
+    agentCashAdvance = (cashAdvanceAmount / devRate) * agentRate;
+    agentCashAdvance = Math.round(agentCashAdvance * 100) / 100;
+  }
+  
+  showLoading('Updating cash advance status...');
+  try {
+    const result = await API.updateCommissionRelease(saleId, 'cashadvance', agentCashAdvance, isReleased);
+    if (result.success) {
+      toast(`Cash advance ${newStatus.toLowerCase()}! ${result.percentage}% of total commission released`, 'success');
+      
+      // Force update the button appearance immediately
+      if (isReleased) {
+        button.className = 'btn btn-sm btn-success';
+        button.innerHTML = '✅ Released';
+        button.setAttribute('data-status', 'Released');
+      } else {
+        button.className = 'btn btn-sm btn-secondary';
+        button.innerHTML = '⏳ Pending';
+        button.setAttribute('data-status', 'Pending');
+      }
+      
+      // Reload data
+      await loadCommissions();
+      await loadMilestoneData();
+      
+      // Update the current milestone data
+      if (currentMilestoneSaleData && currentMilestoneSaleData['Sale ID'] === saleId) {
+        const updatedSale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+        if (updatedSale) {
+          currentMilestoneSaleData = updatedSale;
+        }
+      }
+      
+      // Refresh the modal preview
+      const savedData = await loadSavedReleaseStatus(saleId);
+      updateMilestonePreviewLive(savedData);
+      
+    } else {
+      toast('Error: ' + result.error, 'error');
+      // Revert button if failed
+      if (isReleased) {
+        button.className = 'btn btn-sm btn-secondary';
+        button.innerHTML = '⏳ Pending';
+      } else {
+        button.className = 'btn btn-sm btn-success';
+        button.innerHTML = '✅ Released';
+      }
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+    // Revert button if failed
+    if (isReleased) {
+      button.className = 'btn btn-sm btn-secondary';
+      button.innerHTML = '⏳ Pending';
+    } else {
+      button.className = 'btn btn-sm btn-success';
+      button.innerHTML = '✅ Released';
+    }
+  } finally {
+    hideLoading();
+  }
+}
+
+function previewCashAdvanceSlip(saleId, cashAdvanceAmount, releaseDate) {
+  let sale = currentMilestoneSaleData;
+  if (!sale || sale['Sale ID'] !== saleId) {
+    sale = currentCommissionsData.find(s => s['Sale ID'] === saleId);
+  }
+  
+  if (!sale) {
+    toast('Sale not found', 'error');
+    return;
+  }
+  
+  const agentNetComm = parseFloat(sale['Agent Net Comm (₱)']) || 0;
+  const agentGrossComm = parseFloat(sale['Agent Gross Comm (₱)']) || 0;
+  const vatShare = parseFloat(sale['VAT Share (Agent) (₱)']) || 0;
+  const agentWithholding = parseFloat(sale['Withholding Tax (Agent) (₱)']) || 0;
+  
+  const slipData = {
+    saleId: saleId,
+    reservationDate: sale['Reservation Date'],
+    salesAgent: sale['Sales Agent'],
+    developer: sale['Developer'],
+    unitId: sale['Unit ID'],
+    paymentDate: releaseDate || new Date().toLocaleDateString('en-PH', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    }),
+    paymentType: 'cashadvance',
+    paymentAmount: cashAdvanceAmount,
+    agentNetComm: agentNetComm,
+    agentGrossComm: agentGrossComm,
+    vatShareAmount: vatShare,
+    agentWithholdingTax: agentWithholding,
+    computedTSP: sale['Computed TSP']
+  };
+  
+  renderMilestoneSlip(slipData);
+  document.getElementById('modal-slip').classList.add('open');
+}
+
+function editDPInstallment(saleId, installmentIndex, currentAmount, totalInstallments) {
+  const newAmount = parseFloat(prompt('Enter new amount for this DP release:', currentAmount));
+  if (isNaN(newAmount) || newAmount <= 0) return;
+  
+  // Calculate remaining amount and adjust succeeding installments equally
+  const remainingInstallments = totalInstallments - installmentIndex - 1;
+  if (remainingInstallments > 0) {
+    const originalTotal = currentAmount * totalInstallments;
+    const newRemainingTotal = originalTotal - newAmount;
+    const newPerInstallment = newRemainingTotal / remainingInstallments;
+    
+    // Update all succeeding installments
+    for (let i = installmentIndex + 1; i < totalInstallments; i++) {
+      // Update the amount in the UI and save to sheet
+      updateDPInstallmentAmount(saleId, i, newPerInstallment);
+    }
+  }
+  
+  // Update the current installment amount
+  updateDPInstallmentAmount(saleId, installmentIndex, newAmount);
+  
+  // Refresh the preview
+  updateMilestonePreviewLive();
+}
+
+function updateDPInstallmentAmount(saleId, index, amount) {
+  // This would save to column Y in the sheet
+  API.updateDPInstallment(saleId, index, amount)
+    .then(() => {
+      toast('DP installment updated successfully', 'success');
+    })
+    .catch(err => {
+      toast('Error updating: ' + err.message, 'error');
+    });
+}
+
+
+function showCashAdvanceEdit(editIcon, saleId, currentAmount) {
+  // Check if cash advance has already been released
+  const parentItem = editIcon.closest('.milestone-timeline-item');
+  const statusButton = parentItem ? parentItem.querySelector('.btn-success, .btn-secondary') : null;
+  const isReleased = statusButton && statusButton.textContent.includes('Released');
+  
+  if (isReleased) {
+    toast('Cannot edit cash advance amount after it has been released', 'error');
+    return;
+  }
+  
+  const amountDiv = editIcon.parentElement;
+  const originalHtml = amountDiv.innerHTML;
+  const currentValue = currentAmount;
+  
+  amountDiv.innerHTML = '';
+  
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.value = currentValue.toFixed(2);
+  input.step = '0.01';
+  input.min = '0';
+  input.style.width = '140px';
+  input.style.padding = '6px 8px';
+  input.style.borderRadius = '4px';
+  input.style.border = '1px solid var(--blue)';
+  input.style.fontSize = '13px';
+  input.style.fontWeight = '600';
+  input.style.textAlign = 'right';
+  
+  const saveBtn = document.createElement('button');
+  saveBtn.innerHTML = '✓ Save';
+  saveBtn.style.marginLeft = '8px';
+  saveBtn.style.padding = '4px 10px';
+  saveBtn.style.borderRadius = '4px';
+  saveBtn.style.border = 'none';
+  saveBtn.style.backgroundColor = 'var(--green)';
+  saveBtn.style.color = 'white';
+  saveBtn.style.cursor = 'pointer';
+  saveBtn.style.fontSize = '11px';
+  saveBtn.style.fontWeight = '600';
+  
+  const cancelBtn = document.createElement('button');
+  cancelBtn.innerHTML = '✗ Cancel';
+  cancelBtn.style.marginLeft = '5px';
+  cancelBtn.style.padding = '4px 10px';
+  cancelBtn.style.borderRadius = '4px';
+  cancelBtn.style.border = 'none';
+  cancelBtn.style.backgroundColor = 'var(--gray-600)';
+  cancelBtn.style.color = 'white';
+  cancelBtn.style.cursor = 'pointer';
+  cancelBtn.style.fontSize = '11px';
+  cancelBtn.style.fontWeight = '600';
+  
+  const buttonContainer = document.createElement('div');
+  buttonContainer.style.display = 'inline-block';
+  buttonContainer.style.marginLeft = '8px';
+  buttonContainer.appendChild(saveBtn);
+  buttonContainer.appendChild(cancelBtn);
+  
+  amountDiv.appendChild(input);
+  amountDiv.appendChild(buttonContainer);
+  
+  saveBtn.onclick = () => {
+    let rawValue = input.value;
+    let newAmount = parseFloat(rawValue);
+    
+    if (isNaN(newAmount) || newAmount < 0) {
+      toast('Please enter a valid positive amount.', 'error');
+      return;
+    }
+    
+    newAmount = Math.round(newAmount * 100) / 100;
+    saveCashAdvanceEdit(saleId, newAmount, amountDiv, originalHtml);
+  };
+  
+  cancelBtn.onclick = () => {
+    amountDiv.innerHTML = originalHtml;
+  };
+  
+  input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      saveBtn.onclick();
+    }
+  });
+  
+  input.focus();
+  input.select();
+}
+
+function saveCashAdvanceEdit(saleId, newAmount, amountDiv, originalHtml) {
+  showLoading('Updating cash advance...');
+  
+  API.updateCashAdvance(saleId, newAmount)
+    .then(result => {
+      if (!result.success) throw new Error(result.error);
+      
+      toast(`Cash advance updated: Agent: ₱${result.agentCashAdvance.toFixed(2)}, Company: ₱${result.companyCashAdvance.toFixed(2)}`, 'success');
+      
+      amountDiv.innerHTML = `<span class="cash-advance-display">₱${newAmount.toFixed(2)}</span>
+                             <i class="fas fa-edit" style="cursor:pointer; margin-left:8px; color:var(--blue);" onclick="showCashAdvanceEdit(this, '${saleId}', ${newAmount})"></i>`;
+      
+      setTimeout(() => {
+        loadSavedReleaseStatus(saleId).then(savedData => {
+          if (currentMilestoneSaleData && currentMilestoneSaleData['Sale ID'] === saleId) {
+            currentMilestoneSaleData = savedData;
+          }
+          updateMilestonePreviewLive(savedData);
+        });
+        loadMilestoneData();
+      }, 500);
+    })
+    .catch(err => {
+      console.error('Error:', err);
+      toast('Error: ' + err.message, 'error');
+      amountDiv.innerHTML = originalHtml;
+    })
+    .finally(() => {
+      hideLoading();
+    });
+}
+
+function showLoanInlineEdit(editIcon, saleId, currentAmount) {
+  // Check if loan takeout has already been released
+  const parentItem = editIcon.closest('.milestone-timeline-item');
+  const statusButton = parentItem ? parentItem.querySelector('.btn-success, .btn-secondary') : null;
+  const isReleased = statusButton && statusButton.textContent.includes('Released');
+  
+  if (isReleased) {
+    toast('Cannot edit loan takeout amount after it has been released', 'error');
+    return;
+  }
+  
+  const amountDiv = editIcon.parentElement;
+  const originalHtml = amountDiv.innerHTML;
+  const currentValue = currentAmount;
+  
+  // Create container for inline edit
+  amountDiv.innerHTML = '';
+  
+  // Create input field
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.value = currentValue.toFixed(2);
+  input.step = '0.01';
+  input.min = '0';
+  input.style.width = '140px';
+  input.style.padding = '6px 8px';
+  input.style.borderRadius = '4px';
+  input.style.border = '1px solid var(--blue)';
+  input.style.fontSize = '13px';
+  input.style.fontWeight = '600';
+  input.style.textAlign = 'right';
+  
+  // Create save button
+  const saveBtn = document.createElement('button');
+  saveBtn.innerHTML = '✓ Save';
+  saveBtn.style.marginLeft = '8px';
+  saveBtn.style.padding = '4px 10px';
+  saveBtn.style.borderRadius = '4px';
+  saveBtn.style.border = 'none';
+  saveBtn.style.backgroundColor = 'var(--green)';
+  saveBtn.style.color = 'white';
+  saveBtn.style.cursor = 'pointer';
+  saveBtn.style.fontSize = '11px';
+  saveBtn.style.fontWeight = '600';
+  
+  // Create cancel button
+  const cancelBtn = document.createElement('button');
+  cancelBtn.innerHTML = '✗ Cancel';
+  cancelBtn.style.marginLeft = '5px';
+  cancelBtn.style.padding = '4px 10px';
+  cancelBtn.style.borderRadius = '4px';
+  cancelBtn.style.border = 'none';
+  cancelBtn.style.backgroundColor = 'var(--gray-600)';
+  cancelBtn.style.color = 'white';
+  cancelBtn.style.cursor = 'pointer';
+  cancelBtn.style.fontSize = '11px';
+  cancelBtn.style.fontWeight = '600';
+  
+  // Create button container
+  const buttonContainer = document.createElement('div');
+  buttonContainer.style.display = 'inline-block';
+  buttonContainer.style.marginLeft = '8px';
+  buttonContainer.appendChild(saveBtn);
+  buttonContainer.appendChild(cancelBtn);
+  
+  // Add input and buttons to amount div
+  amountDiv.appendChild(input);
+  amountDiv.appendChild(buttonContainer);
+  
+  // Handle save
+  saveBtn.onclick = () => {
+    let rawValue = input.value;
+    let newAmount = parseFloat(rawValue);
+    
+    if (isNaN(newAmount) || newAmount < 0) {
+      toast('Please enter a valid positive amount.', 'error');
+      return;
+    }
+    
+    newAmount = Math.round(newAmount * 100) / 100;
+    
+    if (newAmount <= 0) {
+      toast('Amount must be greater than zero.', 'error');
+      return;
+    }
+    
+    saveLoanTakeoutEdit(saleId, currentAmount, newAmount, amountDiv, originalHtml);
+  };
+  
+  // Handle cancel
+  cancelBtn.onclick = () => {
+    amountDiv.innerHTML = originalHtml;
+  };
+  
+  // Handle enter key
+  input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      saveBtn.onclick();
+    }
+  });
+  
+  input.focus();
+  input.select();
+}
+
+function saveLoanTakeoutEdit(saleId, oldAmount, newAmount, amountDiv, originalHtml) {
+  showLoading('Updating loan takeout...');
+  
+  // Just update the loan takeout amount - DP amounts will be recalculated on next config save
+  API.updateLoanTakeoutAmount(saleId, newAmount)
+    .then(result => {
+      if (!result.success) throw new Error(result.error);
+      
+      toast('Loan takeout amount updated successfully', 'success');
+      
+      // Update the display with new amount
+      amountDiv.innerHTML = `<span class="loan-amount-display">₱${newAmount.toFixed(2)}</span>
+                             <i class="fas fa-edit" style="cursor:pointer; margin-left:8px; color:var(--blue);" onclick="showLoanInlineEdit(this, '${saleId}', ${newAmount})"></i>`;
+      
+      // Refresh the preview
+      setTimeout(() => {
+        loadSavedReleaseStatus(saleId).then(savedData => {
+          if (currentMilestoneSaleData && currentMilestoneSaleData['Sale ID'] === saleId) {
+            currentMilestoneSaleData = savedData;
+          }
+          updateMilestonePreviewLive(savedData);
+        });
+        loadMilestoneData();
+      }, 500);
+    })
+    .catch(err => {
+      console.error('Error:', err);
+      toast('Error: ' + err.message, 'error');
+      amountDiv.innerHTML = originalHtml;
+    })
+    .finally(() => {
+      hideLoading();
+    });
+}
+
+</script>

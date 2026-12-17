@@ -1,0 +1,160 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Released slips preview</title><style>body{margin:0;background:#f7f9fc;font:14px Arial;color:#253247;--blue:#2456a0}main{max-width:1200px;margin:40px auto;padding:24px}.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}h2{margin:0 0 10px}p{color:#65758b}.card{background:white;border:1px solid #e5eaf0;border-radius:14px}.form-group label{display:block;margin-bottom:8px;font-weight:bold;font-size:12px}input,select{border:1px solid #dbe2eb;border-radius:8px;padding:10px;font:inherit}.btn{border:1px solid #dbe2eb;border-radius:8px;padding:10px 14px;background:white;cursor:pointer}.btn-primary{background:#2456a0;color:white;border-color:#2456a0}.btn-sm{font-size:12px}.preview-note{padding:12px 16px;background:#fff6df;border-radius:10px;margin-bottom:24px}</style></head><body><main><div class="preview-note">Design preview · Sample records. PDF buttons connect to your real slips in the CMS.</div><div id="page-released-slips" class="page">
+  <style>
+    .slips-breadcrumb{display:flex;align-items:center;gap:12px;margin-bottom:22px;font-size:18px;flex-wrap:wrap}
+    .slips-breadcrumb button{border:0;background:none;color:var(--blue);font:inherit;cursor:pointer;padding:0}
+    .slips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px}
+    .slips-folder{display:flex;align-items:center;gap:14px;border:1px solid #e5eaf0;border-radius:14px;background:#f0f4f9;padding:20px;text-align:left;cursor:pointer;color:#253247;font:inherit;transition:background .15s,box-shadow .15s}
+    .slips-folder:hover{background:#e3ecfa;box-shadow:0 3px 12px #16396b12}
+    .slips-folder:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+    .slips-folder-icon{font-size:30px}.slips-folder strong{display:block;font-size:14px}.slips-folder small{display:block;color:#65758b;margin-top:6px}
+    .slips-file{background:white;border:1px solid #e1e7ef;border-radius:14px;overflow:hidden}
+    .slips-file-preview{background:#f4f6fa;height:110px;display:flex;align-items:center;justify-content:center;font-size:45px}
+    .slips-file-info{padding:18px}.slips-file-info strong{display:block;margin-bottom:8px}.slips-file-info p{color:#65758b;font-size:12px;line-height:1.7;margin:0 0 12px}.slips-file-actions{display:flex;gap:8px;flex-wrap:wrap}
+  </style>
+  <div class="section-header">
+    <div><h2>Released Commission Slips</h2><p>Browse the actual folders and saved PDFs in Commission Released on Google Drive.</p></div>
+    <button class="btn btn-primary" onclick="loadReleasedSlips()">Refresh</button>
+  </div>
+  <div class="slips-breadcrumb"><button onclick="openReleasedSlipFolder(-1)">Released Commission Slips</button><span id="released-slips-breadcrumb"></span></div>
+  <div class="card" style="padding:20px;margin-bottom:20px;">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end;">
+      <div class="form-group"><label for="released-slips-agent">Drive folder</label><select id="released-slips-agent" onchange="renderReleasedSlips()"><option value="">All agents</option></select></div>
+      <div class="form-group"><label for="released-slips-search">Search</label><input type="search" id="released-slips-search" placeholder="Folder or PDF name" oninput="renderReleasedSlips()"></div>
+      <div class="form-group"><label for="released-slips-from">Modified from</label><input type="date" id="released-slips-from" onchange="renderReleasedSlips()"></div>
+      <div class="form-group"><label for="released-slips-to">Modified to</label><input type="date" id="released-slips-to" onchange="renderReleasedSlips()"></div>
+      <button class="btn btn-outline" onclick="clearReleasedSlipFilters()">Clear filters</button>
+    </div>
+    <p id="released-slips-summary" aria-live="polite" style="margin-top:16px;">Loading released slips…</p>
+  </div>
+  <div id="released-slips-grid" class="slips-grid"></div>
+  <div class="tbl-wrap" hidden><table><thead><tr><th>Release date</th><th>Voucher / Sale</th><th>Agent</th><th>Property / Unit</th><th>Agent net (PHP)</th><th>PDF slip</th></tr></thead><tbody id="released-slips-body"></tbody></table></div>
+</div>
+</main><script>const API={getCommissionReleaseHistory:async()=>[{"Sales Agent":"Kurt Arevalo","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314024","Sale ID":"SALE-350738","Developer":"Masaito Homes","Unit ID":"Block 1 Lot 1","SA Net Released (₱)":7300,"Row Number":2},{"Sales Agent":"Leniza Pasion","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314124","Sale ID":"SALE-350739","Developer":"Masaito Homes","Unit ID":"Block 2 Lot 1","SA Net Released (₱)":7450,"Row Number":7},{"Sales Agent":"Leniza Pasion","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314125","Sale ID":"SALE-350739","Developer":"Masaito Homes","Unit ID":"Block 2 Lot 2","SA Net Released (₱)":7450,"Row Number":8},{"Sales Agent":"Annalyn Violenta","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314224","Sale ID":"SALE-350740","Developer":"Masaito Homes","Unit ID":"Block 3 Lot 1","SA Net Released (₱)":7600,"Row Number":12},{"Sales Agent":"Annalyn Violenta","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314225","Sale ID":"SALE-350740","Developer":"Masaito Homes","Unit ID":"Block 3 Lot 2","SA Net Released (₱)":7600,"Row Number":13},{"Sales Agent":"Annalyn Violenta","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314226","Sale ID":"SALE-350740","Developer":"Masaito Homes","Unit ID":"Block 3 Lot 3","SA Net Released (₱)":7600,"Row Number":14},{"Sales Agent":"Gerald Carvajal","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314324","Sale ID":"SALE-350741","Developer":"Masaito Homes","Unit ID":"Block 4 Lot 1","SA Net Released (₱)":7750,"Row Number":17},{"Sales Agent":"Manny Violenta","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314424","Sale ID":"SALE-350742","Developer":"Masaito Homes","Unit ID":"Block 5 Lot 1","SA Net Released (₱)":7900,"Row Number":22},{"Sales Agent":"Manny Violenta","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314425","Sale ID":"SALE-350742","Developer":"Masaito Homes","Unit ID":"Block 5 Lot 2","SA Net Released (₱)":7900,"Row Number":23},{"Sales Agent":"John Palonson","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314524","Sale ID":"SALE-350743","Developer":"Masaito Homes","Unit ID":"Block 6 Lot 1","SA Net Released (₱)":8050,"Row Number":27},{"Sales Agent":"John Palonson","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314525","Sale ID":"SALE-350743","Developer":"Masaito Homes","Unit ID":"Block 6 Lot 2","SA Net Released (₱)":8050,"Row Number":28},{"Sales Agent":"John Palonson","Status":"Released","Release Date":"09/30/2026","Voucher No.":"CRT-314526","Sale ID":"SALE-350743","Developer":"Masaito Homes","Unit ID":"Block 6 Lot 3","SA Net Released (₱)":8050,"Row Number":29}]};const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});function showLoading(){} function hideLoading(){} function toast(m){alert(m)};let releasedSlipRows = [];
+let releasedSlipRequest = 0;
+let releasedSlipFolders = [];
+let releasedDriveFolders = [];
+
+function openReleasedSlipFolder(index) {
+  document.getElementById('released-slips-agent').value = index < 0 ? '' : releasedSlipFolders[index].id;
+  document.getElementById('released-slips-search').value = '';
+  renderReleasedSlips();
+}
+
+async function loadReleasedSlips() {
+  const request = ++releasedSlipRequest;
+  const grid = document.getElementById('released-slips-grid');
+  grid.textContent = 'Loading Google Drive folders…';
+  document.getElementById('released-slips-summary').textContent = 'Loading saved PDFs…';
+  try {
+    const [folders, history] = await Promise.all([
+      API.getReleasedSlipDriveFiles(),
+      API.getCommissionReleaseHistory('all', true)
+    ]);
+    if (request !== releasedSlipRequest) return;
+    releasedDriveFolders = [...(folders || []), buildReleasedFundsFolder(history || [])];
+    releasedSlipRows = releasedDriveFolders.flatMap(folder => folder.files.map(file => ({...file, folderId: folder.id, folderName: folder.name})));
+    const select = document.getElementById('released-slips-agent');
+    const selected = select.value;
+    select.innerHTML = '<option value="">All folders</option>' + releasedDriveFolders.map(folder => '<option value="' + esc(folder.id) + '">' + esc(folder.name) + '</option>').join('');
+    select.value = releasedDriveFolders.some(folder => folder.id === selected) ? selected : '';
+    renderReleasedSlips();
+  } catch (error) {
+    if (request !== releasedSlipRequest) return;
+    releasedDriveFolders = []; releasedSlipRows = [];
+    grid.textContent = 'Unable to read Google Drive. Click Refresh to try again.';
+    document.getElementById('released-slips-summary').textContent = error.message;
+  }
+}
+
+function clearReleasedSlipFilters() {
+  for (const id of ['agent', 'from', 'to', 'search']) document.getElementById('released-slips-' + id).value = '';
+  renderReleasedSlips();
+}
+
+function buildReleasedFundsFolder(history) {
+  const files = [];
+  for (const row of history) {
+    if (String(row.Status || '').trim().toLowerCase() !== 'released') continue;
+    let lines;
+    try { lines = JSON.parse(row['Breakdown JSON'] || '[]'); } catch (_) { continue; }
+    if (!Array.isArray(lines)) continue;
+    const funds = lines.filter(line => line && String(line.position || '').trim().toUpperCase() === 'FUNDS');
+    if (!funds.length) continue;
+    const rawDate = String(row['Release Date'] || '').trim();
+    const match = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const date = match ? `${match[3]}-${match[1]}-${match[2]}` : rawDate;
+    files.push({id: 'funds-row-' + row['Row Number'], rowNumber: row['Row Number'], source: 'history',
+      name: 'Funds Release - ' + (row['Voucher No.'] || row['Sale ID'] || 'Row ' + row['Row Number']) + '.pdf',
+      modifiedDate: date, agent: row['Sales Agent'] || '', developer: row.Developer || '', unit: row['Unit ID'] || '',
+      amount: funds.reduce((sum, line) => sum + (Number(String(line.net || 0).replace(/[₱,\s]/g, '')) || 0), 0)});
+  }
+  files.sort((a, b) => b.modifiedDate.localeCompare(a.modifiedDate));
+  return {id: 'history-funds', name: 'Funds (Release History)', source: 'history', files};
+}
+
+function renderReleasedSlips() {
+  const folderId = document.getElementById('released-slips-agent').value;
+  const from = document.getElementById('released-slips-from').value;
+  const to = document.getElementById('released-slips-to').value;
+  const search = document.getElementById('released-slips-search').value.trim().toLowerCase();
+  const grid = document.getElementById('released-slips-grid');
+  const folder = releasedDriveFolders.find(item => item.id === folderId);
+  document.getElementById('released-slips-breadcrumb').textContent = folder ? '› ' + folder.name : '';
+  if (from && to && from > to) {
+    grid.textContent = 'Choose a From date on or before the To date.';
+    document.getElementById('released-slips-summary').textContent = 'Invalid date range.';
+    return;
+  }
+  const rows = releasedSlipRows.filter(file => (!folderId || file.folderId === folderId) && (!from || file.modifiedDate >= from) && (!to || file.modifiedDate <= to) && (!search || (file.folderName + ' ' + file.name).toLowerCase().includes(search)));
+  if (!folderId) {
+    releasedSlipFolders = releasedDriveFolders.filter(folder => (!search && !from && !to) || rows.some(file => file.folderId === folder.id) || (!from && !to && folder.name.toLowerCase().includes(search)));
+    document.getElementById('released-slips-summary').textContent = rows.filter(file => file.source !== 'history').length + ' saved Drive PDFs · ' + rows.filter(file => file.source === 'history').length + ' Funds releases from History';
+    grid.innerHTML = releasedSlipFolders.map((folder, index) => {
+      const count = rows.filter(file => file.folderId === folder.id).length;
+      return '<button class="slips-folder" onclick="openReleasedSlipFolder(' + index + ')"><span class="slips-folder-icon" aria-hidden="true">📁</span><span><strong>' + esc(folder.name) + '</strong><small>' + count + (folder.source === 'history' ? ' released record' : ' saved PDF') + (count === 1 ? '' : 's') + '</small></span></button>';
+    }).join('') || '<p>No Drive folders match these filters.</p>';
+  } else {
+    document.getElementById('released-slips-summary').textContent = folder.source === 'history'
+      ? rows.length + ' Funds releases · PDFs generated from History · Date filters use release date'
+      : rows.length + ' saved PDF' + (rows.length === 1 ? '' : 's') + ' · Dates refer to file modification in Drive';
+    grid.innerHTML = rows.map(file => {
+      const index = releasedSlipRows.indexOf(file);
+      const details = file.source === 'history'
+        ? 'Released: ' + esc(file.modifiedDate) + '<br>' + esc(file.agent) + '<br>' + esc(file.developer) + ' · ' + esc(file.unit) + '<br>Funds net: ₱' + fmt(file.amount)
+        : 'Modified: ' + esc(file.modifiedDate);
+      return '<article class="slips-file"><div class="slips-file-preview" aria-hidden="true">📄</div><div class="slips-file-info"><strong>' + esc(file.name) + '</strong><p>' + details + '</p><div class="slips-file-actions"><button class="btn btn-sm btn-outline" onclick="openReleasedSlip(' + index + ',false)">View PDF</button><button class="btn btn-sm btn-primary" onclick="openReleasedSlip(' + index + ',true)">Download</button></div></div></article>';
+    }).join('') || '<p>No saved PDFs match these filters.</p>';
+  }
+}
+
+async function openReleasedSlip(index, download) {
+  const row = releasedSlipRows[index];
+  if (!row) return;
+  showLoading('Loading slip…');
+  try {
+    const result = row.source === 'history'
+      ? await API.getCommissionSlipPdfBase64ForRow(row.rowNumber, 'FUNDS', '')
+      : await API.getReleasedSlipDrivePdf(row.folderId, row.id);
+    if (!result || !result.success) throw new Error(result && result.error || 'Unable to load PDF.');
+    const save = () => {
+      const link = document.createElement('a');
+      link.href = 'data:application/pdf;base64,' + result.base64;
+      link.download = result.fileName;
+      link.click();
+    };
+    if (download) save();
+    else {
+      document.getElementById('slip-viewer-title').textContent = '📄 ' + result.fileName;
+      document.getElementById('slip-viewer-download-btn').onclick = save;
+      renderPdfWithPdfJs(result.base64);
+      document.getElementById('modal-slip-viewer').classList.add('open');
+    }
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+
+openReleasedSlip=()=>alert('PDF viewing and downloads are available in the deployed CMS.');loadReleasedSlips();</script></body></html>

@@ -1,0 +1,584 @@
+      <div id="page-fs-general" class="page">
+        <div class="section-header">
+          <div>
+            <h2>General Accounting</h2>
+            <p>General accounting spreadsheets — view the data right here, no need to open Drive</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Spreadsheets</h3>
+            <div class="search-bar" style="width:240px;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search spreadsheets…" oninput="filterTable('fs-general-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Spreadsheet Name</th><th>Folder</th><th>Type</th><th>Date Modified</th>
+                    <th>Owner</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fs-general-body" data-fs-category="general">
+                  <tr><td colspan="6" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-fs-tax" class="page">
+        <div class="section-header">
+          <div>
+            <h2>Tax Accounting</h2>
+            <p>Tax spreadsheets — view the data right here, no need to open Drive</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Spreadsheets</h3>
+            <div class="search-bar" style="width:240px;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search spreadsheets…" oninput="filterTable('fs-tax-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Spreadsheet Name</th><th>Folder</th><th>Type</th><th>Date Modified</th>
+                    <th>Owner</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fs-tax-body" data-fs-category="tax">
+                  <tr><td colspan="6" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-fs-payroll" class="page">
+        <div class="section-header">
+          <div>
+            <h2>Payroll Accounting</h2>
+            <p>Payroll spreadsheets — view the data right here, no need to open Drive</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Spreadsheets</h3>
+            <div class="search-bar" style="width:240px;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search spreadsheets…" oninput="filterTable('fs-payroll-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Spreadsheet Name</th><th>Folder</th><th>Type</th><th>Date Modified</th>
+                    <th>Owner</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fs-payroll-body" data-fs-category="payroll">
+                  <tr><td colspan="6" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-fs-net-income" class="page">
+        <div class="section-header">
+          <div>
+            <h2>Net Income &amp; Expenses</h2>
+            <p>Monthly funds income less disbursements, net pay, and employer contributions</p>
+          </div>
+          <button class="btn btn-primary" id="fs-nie-refresh" onclick="loadFinancialNetIncomeExpenses(this)">↻ Refresh</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Funds Income</div>
+            <div class="stat-value" id="fs-nie-total-income">₱0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Expenses</div>
+            <div class="stat-value" id="fs-nie-total-expenses">₱0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Net Income</div>
+            <div class="stat-value" id="fs-nie-total-net">₱0.00</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Monthly Summary</h3>
+            <div id="fs-nie-updated" style="font-size:12px;color:var(--gray-600);"></div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Funds Income</th>
+                    <th>Disbursements</th>
+                    <th>Payroll Net Pay</th>
+                    <th>Employer Contribution</th>
+                    <th>Total Expenses</th>
+                    <th>Net Income</th>
+                    <th>Source Details</th>
+                  </tr>
+                </thead>
+                <tbody id="fs-net-income-body">
+                  <tr><td colspan="8" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-fs-legal" class="page">
+        <div class="section-header">
+          <div>
+            <h2>Legal Documents</h2>
+            <p>Contracts, agreements, and other legal documentation</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Documents</h3>
+            <div class="search-bar" style="width:240px;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search documents…" oninput="filterTable('fs-legal-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Document Name</th><th>Type</th><th>Date Modified</th>
+                    <th>Owner</th><th>Category</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fs-legal-body" data-fs-category="legal">
+                  <tr><td colspan="6" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-fs-proposals" class="page">
+        <div class="section-header">
+          <div>
+            <h2>Proposals & Invoices</h2>
+            <p>Proposals, quotations, and invoices</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Documents</h3>
+            <div class="search-bar" style="width:240px;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search documents…" oninput="filterTable('fs-proposals-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Document Name</th><th>Type</th><th>Date Modified</th>
+                    <th>Owner</th><th>Category</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fs-proposals-body" data-fs-category="proposals">
+                  <tr><td colspan="6" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+<!-- ══ Financial Statements: inline spreadsheet viewer ══
+     Renders a workbook's data (fetched via getFinancialStatementSheetData)
+     right here instead of sending the user to Google Drive. Tab strip
+     appears only when the workbook has more than one sheet. -->
+<div class="modal-overlay" id="modal-fs-sheet">
+  <div class="modal" style="max-width:1100px; height:85vh; display:flex; flex-direction:column;">
+    <div class="modal-head">
+      <h3 id="fs-sheet-modal-title">📊 Spreadsheet</h3>
+      <button class="modal-close" onclick="closeModal('modal-fs-sheet')">✕</button>
+    </div>
+    <div class="modal-body" style="flex:1; overflow:hidden; display:flex; flex-direction:column; padding:16px 24px;">
+      <div id="fs-sheet-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
+      <div id="fs-sheet-table-wrap" style="flex:1; overflow:auto; border:1px solid var(--gray-200,#e5e7eb); border-radius:8px;">
+        <div class="tbl-empty">Loading…</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <a class="btn btn-outline" id="fs-sheet-drive-link" href="#" target="_blank" rel="noopener" style="display:none;">🔗 Open in Drive</a>
+      <button class="btn btn-outline" onclick="closeModal('modal-fs-sheet')">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ── Financial Statements ──
+// One loader/renderer pair shared by all five categories (General
+// Accounting, Tax Accounting, Payroll Accounting, Legal Documents,
+// Proposals & Invoices) — same pattern as loadDevelopers()/renderDevelopers()
+// above, just parameterized by category key so the five near-identical
+// pages don't need five near-identical functions.
+const FS_TBODY_BY_CATEGORY = {
+  general: 'fs-general-body',
+  tax: 'fs-tax-body',
+  payroll: 'fs-payroll-body',
+  legal: 'fs-legal-body',
+  proposals: 'fs-proposals-body'
+};
+
+// Categories whose page shows spreadsheets only, with an inline "View"
+// action (see viewFinancialSheet()) instead of linking out to Drive for
+// every row. Add a category key here once its page is switched over to
+// this pattern; Legal Documents / Proposals & Invoices haven't been (no
+// matching Drive subfolder exists yet for either), so they still use the
+// original all-file-types listing below.
+const FS_SPREADSHEET_ONLY_CATEGORIES = ['tax', 'general', 'payroll'];
+
+const financialDocsLoading = new Set();
+let financialSummaryLoading = false;
+
+function waitForFinancialRequest(request) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('The request timed out. Please try again.')), 90000);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function loadFinancialDocs(category) {
+  const tbodyId = FS_TBODY_BY_CATEGORY[category];
+  if (!tbodyId || financialDocsLoading.has(category)) return;
+  const onlySpreadsheets = FS_SPREADSHEET_ONLY_CATEGORIES.indexOf(category) !== -1;
+  const tbody = document.getElementById(tbodyId);
+  if (tbody) {
+    clearFinancialRenderer(tbody);
+    tbody.innerHTML = '<tr><td colspan="6" class="tbl-empty">Loading…</td></tr>';
+  }
+  financialDocsLoading.add(category);
+  try {
+    const result = await waitForFinancialRequest(
+      API.getFinancialStatementsDocs(category, onlySpreadsheets)
+    );
+    if (!result || result.success === false) {
+      renderFinancialDocs(tbodyId, [], result && result.error, null, onlySpreadsheets);
+      return;
+    }
+    renderFinancialDocs(tbodyId, result.files || [], null, result.folderUrl, onlySpreadsheets);
+  } catch (e) {
+    console.error('Error loading financial statements (' + category + '):', e);
+    renderFinancialDocs(tbodyId, [], 'Failed to load documents. ' + errorMessage(e), null, onlySpreadsheets);
+  } finally {
+    financialDocsLoading.delete(category);
+  }
+}
+
+function renderFinancialDocs(tbodyId, files, errorMsg, folderUrl, onlySpreadsheets) {
+  const b = document.getElementById(tbodyId);
+  if (!b) return;
+  clearFinancialRenderer(b);
+
+  if (errorMsg) {
+    b.innerHTML = '<tr><td colspan="6" class="tbl-empty">⚠️ ' + esc(errorMsg) + '</td></tr>';
+    return;
+  }
+
+  if (!files || files.length === 0) {
+    const emptyLabel = onlySpreadsheets ? 'No spreadsheets found in this category yet.' : 'No documents found in this category yet.';
+    b.innerHTML = `<tr><td colspan="6" class="tbl-empty">${emptyLabel}` +
+      (folderUrl ? ' <a href="' + esc(folderUrl) + '" target="_blank" rel="noopener">Open folder in Drive</a>' : '') +
+      '</td></tr>';
+    return;
+  }
+
+  if (onlySpreadsheets) {
+    // Spreadsheet-only view: files can live in dated subfolders (e.g.
+    // "2025 Tax Filed Returns"), so show which subfolder each one came
+    // from. "View" opens the data inline in a modal instead of every row
+    // linking straight out to Drive.
+    renderFinancialItems(b, files, batch => b.insertAdjacentHTML('beforeend', batch.map(f => `
+      <tr>
+        <td class="fs-doc-name"><a href="#" onclick="viewFinancialSheet('${esc(f.id)}','${esc(f.name).replace(/'/g,"\\'")}'); return false;">📊 ${esc(f.name)}</a></td>
+        <td>${esc(f.folder || '—')}</td>
+        <td>${esc(f.type)}</td>
+        <td>${esc(f.modified)}</td>
+        <td>${esc(f.owner || '—')}</td>
+        <td class="fs-actions">
+          <button class="btn btn-sm btn-primary" onclick="viewFinancialSheet('${esc(f.id)}','${esc(f.name).replace(/'/g,"\\'")}')">👁️ View</button>
+          <a class="btn btn-sm btn-outline" href="${esc(f.url)}" target="_blank" rel="noopener">🔗 Drive</a>
+          ${f.downloadUrl ? `<a class="btn btn-sm btn-outline" href="${esc(f.downloadUrl)}" target="_blank" rel="noopener">⬇️</a>` : ''}
+        </td>
+      </tr>
+    `).join('')), file => file.modifiedAt ?? file.modified);
+    return;
+  }
+
+  renderFinancialItems(b, files, batch => b.insertAdjacentHTML('beforeend', batch.map(f => `
+    <tr>
+      <td class="fs-doc-name"><a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a></td>
+      <td>${esc(f.type)}</td>
+      <td>${esc(f.modified)}</td>
+      <td>${esc(f.owner || '—')}</td>
+      <td>${esc(f.category)}</td>
+      <td class="fs-actions">
+        <a class="btn btn-sm btn-outline" href="${esc(f.url)}" target="_blank" rel="noopener">🔗 Open</a>
+        ${f.downloadUrl ? `<a class="btn btn-sm btn-outline" href="${esc(f.downloadUrl)}" target="_blank" rel="noopener">⬇️ Download</a>` : ''}
+      </td>
+    </tr>
+  `).join('')), file => file.modifiedAt ?? file.modified);
+}
+
+async function loadFinancialNetIncomeExpenses(triggerButton) {
+  if (financialSummaryLoading) return;
+
+  const refreshButton = triggerButton || document.getElementById('fs-nie-refresh');
+  const body = document.getElementById('fs-net-income-body');
+  if (body) {
+    clearFinancialRenderer(body);
+    body.innerHTML = '<tr><td colspan="8" class="tbl-empty">Loading…</td></tr>';
+  }
+  setFinancialNetIncomeExpenseTotals({ funds: 0, expenses: 0, netIncome: 0 });
+  const updated = document.getElementById('fs-nie-updated');
+  if (updated) updated.textContent = '';
+  setButtonBusy(refreshButton, true, 'Refreshing...');
+
+  financialSummaryLoading = true;
+  try {
+    const result = await waitForFinancialRequest(API.getFinancialStatementNetIncomeExpenses());
+    if (!result || result.success === false) {
+      if (body) body.innerHTML = '<tr><td colspan="8" class="tbl-empty">⚠️ ' + esc((result && result.error) || 'Could not load summary.') + '</td></tr>';
+      return;
+    }
+
+    setFinancialNetIncomeExpenseTotals(result.totals || {});
+    renderFinancialNetIncomeExpenseRows(result.rows || []);
+    if (updated && result.generatedAt) updated.textContent = 'Updated ' + result.generatedAt;
+  } catch (e) {
+    console.error('Error loading net income and expenses:', e);
+    const message = errorMessage(e);
+    if (body) body.innerHTML = '<tr><td colspan="8" class="tbl-empty">⚠️ Failed to load net income and expenses: ' + esc(message) + '</td></tr>';
+  } finally {
+    financialSummaryLoading = false;
+    setButtonBusy(refreshButton, false);
+  }
+}
+
+function setFinancialNetIncomeExpenseTotals(totals) {
+  setText('fs-nie-total-income', money(totals.funds || 0));
+  setText('fs-nie-total-expenses', money(totals.expenses || 0));
+  setText('fs-nie-total-net', money(totals.netIncome || 0));
+}
+
+function renderFinancialNetIncomeExpenseRows(rows) {
+  const body = document.getElementById('fs-net-income-body');
+  if (!body) return;
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="8" class="tbl-empty">No income or expense source data found yet.</td></tr>';
+    return;
+  }
+
+  renderFinancialItems(body, rows, batch => batch.forEach(row => {
+    const netClass = Number(row.netIncome || 0) < 0 ? 'style="color:#b91c1c;font-weight:700;"' : 'style="color:var(--green);font-weight:700;"';
+    body.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td><strong>${esc(row.label)}</strong></td>
+        <td>${money(row.funds)}</td>
+        <td>${money(row.disbursements)}</td>
+        <td>${money(row.payrollNetPay)}</td>
+        <td>${money(row.payrollEmployerContribution)}</td>
+        <td>${money(row.expenses)}</td>
+        <td ${netClass}>${money(row.netIncome)}</td>
+        <td class="financial-source-cell"></td>
+      </tr>
+    `);
+    renderFinancialSources(body.lastElementChild.lastElementChild, row);
+  }), row => row.label);
+}
+
+function renderFinancialSources(cell, row) {
+  const sources = [
+    ...(row.fundSheets || []).map(item => ({label: 'Funds', item})),
+    ...(row.expenseSheets || []).map(item => ({label: 'Disbursements', item})),
+    ...(row.payrollFiles || []).map(item => ({label: 'Payroll', item})),
+  ];
+  if (!sources.length) {
+    cell.textContent = '—';
+    return;
+  }
+  cell.innerHTML = '<div class="financial-cell-scroll" tabindex="0" role="region" aria-label="Source details"><div class="financial-cell-items"></div></div>';
+  const list = cell.firstElementChild.firstElementChild;
+  renderFinancialItems(list, sources, batch => {
+    for (const {label, item} of batch) {
+      const entry = document.createElement('div');
+      entry.textContent = label + ': ' + item.name + (label === 'Payroll'
+        ? ' / ' + item.sheet + ' net pay ' + money(item.netPay) + ', employer ' + money(item.employerContribution)
+        : ' ' + money(item.amount));
+      list.appendChild(entry);
+    }
+  });
+}
+
+function money(value) {
+  return Number(value || 0).toLocaleString('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+// ── Inline spreadsheet viewer (modal-fs-sheet) ──
+// Fetches the workbook's data via getFinancialStatementSheetData() and
+// renders it as an HTML table right inside the app, with a tab strip for
+// workbooks that have more than one sheet. This is what lets the Tax
+// Accounting page show spreadsheet contents without sending the user to
+// Google Drive.
+let fsSheetTabs = [];      // [{name, data, truncated}, ...] for the open file
+let fsSheetActiveTab = 0;
+
+async function viewFinancialSheet(fileId, fileName) {
+  const modal = document.getElementById('modal-fs-sheet');
+  const titleEl = document.getElementById('fs-sheet-modal-title');
+  const tabsEl = document.getElementById('fs-sheet-tabs');
+  const bodyEl = document.getElementById('fs-sheet-table-wrap');
+  const driveLink = document.getElementById('fs-sheet-drive-link');
+
+  titleEl.textContent = fileName || 'Spreadsheet';
+  tabsEl.innerHTML = '';
+  driveLink.style.display = 'none';
+  bodyEl.innerHTML =
+    '<div class="fs-progress-wrap">' +
+      '<div class="fs-progress-label">Loading spreadsheet…</div>' +
+      '<div class="fs-progress-track"><div class="fs-progress-fill"></div></div>' +
+    '</div>';
+  modal.classList.add('open');
+
+  // Safety net: google.script.run gives NO client-side error and hangs
+  // forever if the Apps Script project fails to compile (e.g. a syntax
+  // error in any .gs file) — see loadCommissionReleaseTemplateComponent()
+  // above for the same pattern/explanation. Without this, "Loading
+  // spreadsheet…" can sit there indefinitely with nothing actionable for
+  // the user.
+  const timeoutMs = 20000;
+  let timedOut = false;
+  const timeoutId = setTimeout(function() {
+    timedOut = true;
+    bodyEl.innerHTML =
+      '<div class="tbl-empty" style="color:red;">' +
+      'This spreadsheet is taking too long to load.<br><br>' +
+      'This usually means the Apps Script project has a syntax error in one ' +
+      'of its files (which silently blocks every google.script.run call), or ' +
+      'the deployment is stale. Open the Apps Script editor, run any function ' +
+      'manually to check for a compile error, and make sure the latest ' +
+      'deployment is active, then reload this page.' +
+      '</div>';
+  }, timeoutMs);
+
+  try {
+    const result = await API.getFinancialStatementSheetData(fileId);
+    if (timedOut) return; // timeout message already shown; don't overwrite silently
+    clearTimeout(timeoutId);
+
+    if (!result || result.success === false) {
+      bodyEl.innerHTML = '<div class="tbl-empty">⚠️ ' + esc((result && result.error) || 'Could not load this spreadsheet.') + '</div>';
+      if (result && result.fileUrl) {
+        driveLink.href = result.fileUrl;
+        driveLink.style.display = '';
+      }
+      return;
+    }
+
+    fsSheetTabs = result.sheets || [];
+    fsSheetActiveTab = 0;
+
+    if (result.fileUrl) {
+      driveLink.href = result.fileUrl;
+      driveLink.style.display = '';
+    }
+
+    if (fsSheetTabs.length === 0) {
+      bodyEl.innerHTML = '<div class="tbl-empty">This spreadsheet has no sheets/data.</div>';
+      return;
+    }
+
+    if (fsSheetTabs.length > 1) {
+      tabsEl.innerHTML = fsSheetTabs.map((s, i) =>
+        `<button class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-outline'}" data-fs-tab-index="${i}" onclick="selectFsSheetTab(${i})">${esc(s.name)}</button>`
+      ).join('');
+    }
+
+    renderFsSheetTable();
+  } catch (e) {
+    if (timedOut) return;
+    clearTimeout(timeoutId);
+    console.error('Error loading spreadsheet preview:', e);
+    bodyEl.innerHTML = '<div class="tbl-empty">⚠️ Failed to load spreadsheet. Please try again.</div>';
+  }
+}
+
+function selectFsSheetTab(index) {
+  fsSheetActiveTab = index;
+  document.querySelectorAll('#fs-sheet-tabs [data-fs-tab-index]').forEach(btn => {
+    const isActive = Number(btn.getAttribute('data-fs-tab-index')) === index;
+    btn.classList.toggle('btn-primary', isActive);
+    btn.classList.toggle('btn-outline', !isActive);
+  });
+  renderFsSheetTable();
+}
+
+function renderFsSheetTable() {
+  const bodyEl = document.getElementById('fs-sheet-table-wrap');
+  const sheet = fsSheetTabs[fsSheetActiveTab];
+  if (!sheet || !sheet.data || sheet.data.length === 0) {
+    bodyEl.innerHTML = '<div class="tbl-empty">This sheet is empty.</div>';
+    return;
+  }
+
+  const [headerRow, ...bodyRows] = sheet.data;
+  const theadHtml = '<tr>' + headerRow.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+  bodyEl.innerHTML =
+    (sheet.truncated ? '<div class="tbl-empty" style="padding:8px 4px;">⚠️ Large sheet — showing the first ' +
+      FS_SHEET_PREVIEW_MAX_ROWS_CLIENT + ' rows.</div>' : '') +
+    `<div class="tbl-wrap"><table><thead>${theadHtml}</thead><tbody></tbody></table></div>`;
+  bodyEl.scrollTop = 0;
+  const body = bodyEl.querySelector('tbody');
+  renderFinancialItems(body, bodyRows, batch => body.insertAdjacentHTML('beforeend', batch.map(row =>
+    '<tr>' + row.map(cell => `<td>${esc(cell)}</td>`).join('') + '</tr>'
+  ).join('')));
+}
+const FS_SHEET_PREVIEW_MAX_ROWS_CLIENT = 1000; // keep in sync with FS_SHEET_PREVIEW_MAX_ROWS server-side
+
+</script>

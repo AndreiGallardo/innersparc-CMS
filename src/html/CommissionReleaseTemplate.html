@@ -1,0 +1,2440 @@
+<!-- ══════════════════════════════════════════════════════════
+     Commission Release Template
+     Extracted from index.html. Loaded dynamically into
+     #commission-release-placeholder via API.includeCommissionReleaseTemplate()
+     (see loadCommissionReleaseTemplateComponent() in index.html).
+     ══════════════════════════════════════════════════════════ -->
+<style>
+/* ── Commission Release Template ── */
+/* ── Searchable "Load from Existing Sale" combobox ──
+   Replaces the old native <select> (which couldn't be searched/filtered)
+   with a text input + custom dropdown list, while a hidden input keeps
+   id="crt-sale-select" so every existing .value read/write and the
+   crtLoadFromSale()/crtResetTemplate()/crtSubmitRelease() call sites
+   keep working unchanged. ── */
+.crt-sale-combobox {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#crt-sale-search {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.crt-sale-dropdown-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1.5px solid var(--gray-200);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  padding: 4px;
+}
+.crt-sale-dropdown-list.open { display: block; }
+.crt-sale-option {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--black);
+  cursor: pointer;
+  line-height: 1.4;
+}
+.crt-sale-option:hover,
+.crt-sale-option.active {
+  background: var(--gray-50, #f3f4f6);
+}
+.crt-sale-option.crt-sale-option-manual {
+  color: var(--gray-600);
+  font-style: italic;
+}
+.crt-sale-option-empty {
+  padding: 10px;
+  font-size: 12.5px;
+  color: var(--gray-600);
+  font-style: italic;
+  text-align: center;
+}
+.crt-sale-option b { color: var(--blue); font-weight: 800; }
+
+.crt-deduction-row{
+  display:grid;grid-template-columns:1fr 80px 130px 32px;gap:10px;align-items:center;margin-bottom:8px;
+}
+.crt-deduction-row input{
+  border:1.5px solid var(--gray-200);border-radius:8px;padding:8px 11px;
+  font-family:inherit;font-size:13px;color:var(--black);background:var(--white);outline:none;
+}
+.crt-deduction-row input:focus{border-color:var(--blue);}
+.crt-remove-row{
+  width:32px;height:32px;border-radius:8px;border:none;background:#fee2e2;color:#dc2626;
+  font-weight:800;cursor:pointer;font-size:14px;line-height:1;
+}
+.crt-remove-row:hover{background:#fecaca;}
+.crt-empty-deductions{font-size:12px;color:var(--gray-600);font-style:italic;padding:6px 2px;}
+.crt-breakdown-row{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:10px;
+  padding-bottom:10px;border-bottom:1px dashed var(--gray-200);
+}
+.crt-breakdown-row input{
+  border:1.5px solid var(--gray-200);border-radius:8px;padding:8px 11px;
+  font-family:inherit;font-size:13px;color:var(--black);background:var(--white);outline:none;
+}
+.crt-breakdown-row input:focus{border-color:var(--blue);}
+.crt-bd-label-wrap{flex:1 1 150px;min-width:130px;}
+.crt-bd-label-wrap input{width:100%;box-sizing:border-box;}
+.crt-bd-field{display:flex;flex-direction:column;gap:3px;width:64px;flex:0 0 64px;}
+.crt-bd-field label{font-size:9px;font-weight:800;color:var(--gray-600);text-transform:uppercase;letter-spacing:.3px;padding-left:1px;}
+.crt-bd-field input{width:100%;box-sizing:border-box;}
+.crt-bd-net-wrap{display:flex;flex-direction:column;gap:3px;flex:0 0 112px;}
+.crt-bd-net-wrap label{font-size:9px;font-weight:800;color:var(--gray-600);text-transform:uppercase;letter-spacing:.3px;padding-left:1px;}
+.crt-breakdown-computed{
+  border:1.5px solid var(--gray-200);border-radius:8px;padding:8px 11px;
+  font-size:12.5px;font-weight:700;color:var(--blue);background:var(--gray-50);text-align:right;
+}
+.crt-empty-breakdown{font-size:12px;color:var(--gray-600);font-style:italic;padding:6px 2px;}
+.crt-breakdown-total{font-size:11px;color:var(--gray-600);margin-top:2px;padding:2px;}
+.crt-breakdown-total-over{color:#b91c1c;font-weight:700;}
+
+.crt-li-table{width:100%;border-collapse:collapse;}
+.crt-li-table th{
+  text-align:left !important;
+  font-size:10.5px !important;
+  font-weight:800 !important;
+  color:var(--white-600) !important;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+  padding:6px 6px;
+  border-bottom:1.5px solid var(--gray-200) !important;
+  background:transparent !important;
+}
+.crt-li-table td{padding:5px 6px;vertical-align:middle;border-bottom:1px solid var(--gray-100);}
+.crt-li-table input{
+  width:100%;box-sizing:border-box;border:1.5px solid var(--gray-200);border-radius:8px;
+  padding:7px 9px;font-family:inherit;font-size:12.5px;color:var(--black);background:var(--white);outline:none;
+}
+.crt-li-table input:focus{border-color:var(--blue);}
+.crt-li-table input[type="number"]{text-align:right;}
+.crt-li-table select{
+  width:100%;box-sizing:border-box;border:1.5px solid var(--gray-200);border-radius:8px;
+  padding:7px 26px 7px 9px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--black);
+  background:var(--white) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0l5 6 5-6z" fill="%23888"/></svg>') no-repeat right 9px center;
+  outline:none;appearance:none;-webkit-appearance:none;-moz-appearance:none;cursor:pointer;
+}
+.crt-li-table select:focus{border-color:var(--blue);}
+.crt-li-table .crt-line-net,
+.crt-li-table .crt-line-gross,
+.crt-li-table .crt-line-vat,
+.crt-li-table .crt-line-wht{
+  display:block;text-align:right;font-size:12.5px;font-weight:700;color:var(--blue);
+  padding:7px 9px;border:1.5px solid var(--gray-200);border-radius:8px;background:var(--gray-50);
+}
+.crt-li-table .crt-empty-lines{padding:14px 6px;font-size:12px;color:var(--gray-600);font-style:italic;text-align:center;}
+.crt-li-table .crt-row-total-input{border-top:1.5px solid var(--gray-200);}
+.crt-li-table .crt-row-total-input td{padding-top:8px;font-weight:800;font-size:12.5px;}
+.crt-li-table .crt-row-total-input .crt-amt{text-align:right;}
+.crt-li-table .crt-row-total-input input{font-weight:800;color:var(--green);border-color:var(--green);}
+.crt-li-table .crt-total-sum{display:block;text-align:right;color:var(--black);}
+
+.crt-document{
+  background:#f2f2f2;border:6px solid var(--blue, #222689);border-radius:14px;
+  padding:30px 38px 26px;width:760px;max-width:none;flex-shrink:0;margin:0 auto;color:#111;
+  font-family:"Century Gothic","CenturyGothic","Apple Gothic",AppleGothic,"Jost",sans-serif;
+  box-shadow:0 4px 18px rgba(34,38,137,.12);
+}
+.crt-preview-scroll{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  max-width:100%;
+  background:var(--gray-50);
+}
+@media (max-width:900px){
+  .crt-preview-scroll{
+    max-height:70vh;
+    overflow-y:auto;
+  }
+}
+.crt-preview-section{background:var(--gray-50);border-radius:12px;padding:14px;}
+.crt-preview-section-head{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;
+}
+.crt-preview-section-head h4{
+  margin:0;font-size:12.5px;font-weight:800;color:var(--gray-700,#444);text-transform:uppercase;letter-spacing:.4px;
+}
+.crt-doc-header{text-align:center;margin-bottom:14px;position:relative;}
+.crt-doc-logo{
+  width:168px;height:auto;object-fit:contain;display:block;
+  position:absolute;left:0;top:6px;
+}
+.crt-doc-header h2{font-size:20px;font-weight:800;font-style:italic;letter-spacing:.2px;margin-bottom:4px;color:var(--blue, #222689);}
+.crt-doc-header p{font-size:11px;color:var(--blue, #222689);line-height:1.5;}
+.crt-doc-header p.crt-doc-services{margin-top:4px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;}
+.crt-doc-fb{width:12px;height:12px;object-fit:contain;display:inline-block;}
+
+.crt-doc-title-row{
+  display:flex;justify-content:space-between;align-items:baseline;
+  padding:10px 0 4px;margin-bottom:14px;
+}
+.crt-doc-title-row h3{font-size:20px;font-weight:700;letter-spacing:.2px;color:#111;}
+.crt-doc-title-row span{font-size:13px;color:#111;}
+
+.crt-doc-details-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:12.5px;margin-bottom:14px;}
+.crt-doc-details-grid .crt-dd-row{display:flex;gap:6px;}
+.crt-doc-details-grid .crt-dd-label{color:#111;font-weight:700;white-space:nowrap;}
+.crt-doc-details-grid .crt-dd-value{font-weight:400;flex:1;padding-bottom:1px;}
+.crt-doc-details-grid .crt-dd-row:nth-child(2n) .crt-dd-value{text-align:right;}
+
+.crt-doc-payment-label{font-size:12.5px;font-weight:400;margin:10px 0 10px;text-align:center;}
+
+.crt-breakdown-table{width:100%;border-collapse:collapse;margin-bottom:4px;font-size:11.5px;}
+.crt-breakdown-table th{
+  background:var(--blue, #222689);color:#fff;text-align:left;padding:7px 8px;font-size:11px;
+  font-weight:700;border:1px solid var(--blue, #222689);text-transform:none;letter-spacing:0;
+}
+.crt-breakdown-table th.crt-amt-col{text-align:right;}
+.crt-breakdown-table td{padding:6px 8px;border:1px solid #cfd3e8;}
+.crt-breakdown-table td.crt-amt{text-align:right;font-variant-numeric:tabular-nums;}
+.crt-breakdown-table tbody tr:nth-child(odd){background:#f5f6fb;}
+.crt-breakdown-table tr.crt-row-total td{font-weight:700;background:#e8e9f8;}
+.crt-breakdown-table tr.crt-row-net td{font-weight:700;}
+
+.crt-doc-signatures{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:34px;font-size:11.5px;}
+.crt-sig-block{display:grid;grid-template-columns:auto 1fr;column-gap:6px;row-gap:0;}
+.crt-sig-label{grid-column:1;align-self:end;padding-bottom:4px;white-space:nowrap;}
+.crt-sig-underline-wrap{grid-column:2;position:relative;height:34px;border-bottom:1px solid #000;}
+.crt-sig-img{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);height:26px;width:auto;max-width:144px;object-fit:contain;}
+.crt-sig-name{grid-column:2;text-align:center;font-weight:700;margin-top:4px;}
+.crt-sig-role{grid-column:2;text-align:center;color:#333;font-size:10.5px;font-style:italic;margin-top:1px;}
+
+.crt-doc-received{margin-top:26px;font-size:11.5px;display:grid;grid-template-columns:auto 1fr;column-gap:6px;max-width:400px;}
+.crt-doc-received .crt-sig-label{grid-column:1;align-self:end;padding-bottom:4px;white-space:nowrap;}
+.crt-doc-received .crt-sig-underline-wrap{grid-column:2;height:22px;border-bottom:1px solid #000;}
+.crt-doc-received .crt-sig-role{grid-column:2;text-align:center;margin-top:2px;font-style:italic;}
+
+.crt-doc-footer{
+  margin-top:24px;text-align:center;font-size:11px;color:var(--blue, #222689);
+  line-height:1.6;font-style:italic;
+}
+
+.mode-btn{
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    min-width: 100px;
+    height: 30px;
+
+    background: #ffffff;
+    color: #222689;
+
+    border: 2px solid #222689;
+    border-radius: 10px;
+
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.mode-btn:hover{
+    background: #f4f6ff;
+}
+
+.mode-btn.active{
+    background: #222689;
+    color: #ffffff;
+}
+</style>
+
+<div id="commission-release-content">
+  <div class="section-header">
+    <div>
+      <h2>Commission Release Template</h2>
+      <p>Build a customizable commission slip matching the official release format</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" onclick="crtResetTemplate()">↺ Reset</button>
+  </div>
+ 
+  <!-- Step 1: Transaction Details -->
+  <div class="card">
+    <div class="card-head"><h3>1. Transaction Details</h3></div>
+    <div class="card-body">
+      <div class="form-row">
+      <div class="form-group">
+        <label>📅 Sale Year</label>
+        <select id="crt-sale-year" onchange="crtLoadSaleOptionsForYear()"></select>
+      </div>
+    </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Load from Existing Sale (optional)</label>
+          <div class="crt-sale-combobox" id="crt-sale-combobox">
+            <input type="text" id="crt-sale-search" placeholder="— Manual entry — (type to search)"
+                   autocomplete="off"
+                   oninput="crtFilterSaleOptions()"
+                   onfocus="crtOpenSaleDropdown()"
+                   onkeydown="crtSaleSearchKeydown(event)" />
+            <input type="hidden" id="crt-sale-select" value="" />
+            <div class="crt-sale-dropdown-list" id="crt-sale-dropdown"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Voucher No.</label>
+          <input type="text" id="crt-voucher-no" oninput="crtRenderPreview()" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+            <label>Actual Release Date</label>
+        <input type="date" id="crt-release-date" oninput="crtRenderPreview()" />
+        </div>
+        <div class="form-group">
+          <label>Sales Agent's Name *</label>
+          <input type="text" id="crt-sm-name" placeholder="e.g., Violenta, Manny" oninput="crtRenderPreview()" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Developer Name</label>
+          <select id="crt-developer-select" onchange="crtOnDeveloperChange()">
+            <option value="">— Select developer —</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Buyer's Name</label>
+          <input type="text" id="crt-buyer" placeholder="e.g., Tamio, Vince" oninput="crtRenderPreview()" />
+        </div>
+        <div class="form-group">
+          <label>Project's Name</label>
+          <input type="text" id="crt-project-name" placeholder="e.g., Southdale Villas" oninput="crtRenderPreview()" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Unit ID</label>
+          <input type="text" id="crt-unit-id" placeholder="e.g., BLK 27 LOT 14" oninput="crtRenderPreview()" />
+        </div>
+        <div class="form-group">
+          <label>Total Selling Price — TSP (₱)</label>
+          <input type="text" id="crt-tsp" placeholder="0.00" oninput="crtFormatPriceInput(this); crtRecalcAllLines()" onblur="crtFormatPriceOnBlur(this); crtRecalcAllLines()" />
+        </div>
+      </div>
+        <div class="form-row">
+        <div class="form-group">
+          <label>Overall Commission Rate (%)</label>
+          <input type="number" id="crt-overall-rate" step="0.01" min="0" max="100" placeholder="0" oninput="crtRenderPreview()" />
+       </div>
+      <div class="form-group">
+          <label>Withholding Tax Rate — EWT (%)</label>
+          <input type="number" id="crt-wht-rate" step="0.01" min="0" max="100" value="15" oninput="crtRecalcAllLines()" />
+       </div>
+      <div class="form-group">
+          <label>VAT Rate (%)</label>
+          <select id="crt-vat-rate" onchange="crtRecalcAllLines()">
+            <option value="12">12%</option>
+            <option value="0">0%</option>
+          </select>
+       </div>
+    </div>
+    </div>
+  </div>
+ 
+  <!-- Step 2: Commission Breakdown (line items, one row per recipient) -->
+  <div class="card">
+    <div class="card-head">
+      <h3>2. Commission Breakdown</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="crtAddLine()">+ Add Line</button>
+    </div>
+    <div class="card-body">
+      <p style="font-size:11px;color:var(--gray-600);margin-bottom:12px;">
+        Add one row per recipient (e.g. SM, Founder, CEO, Agent). Gross Commission is distributed from the
+        Total Gross Comm. pool below, proportional to each line's Comm. Rate. VAT Share and Withholding Tax
+        are each a direct percentage of the line's Gross, and Net Commission is Gross minus VAT and WHT.
+      </p>
+      <table class="crt-li-table">
+        <thead>
+          <tr>
+            <th style="width:10%;">Position</th>
+            <th style="width:13%;">Name</th>
+            <th>Particulars</th>
+            <th style="width:8%;">Comm. Rate</th>
+            <th style="width:8%;">WHT Rate</th>
+            <th style="width:11%;">Gross Comm.</th>
+            <th style="width:10%;">VAT Share</th>
+            <th style="width:11%;">Withholding Tax</th>
+            <th style="width:11%;">Net Comm.</th>
+            <th style="width:4%;"></th>
+          </tr>
+        </thead>
+        <tbody id="crt-lines-body"></tbody>
+      </table>
+ 
+      <div class="divider"></div>
+ 
+      <div class="form-row one">
+        <div class="form-group">
+          <label>Net Commission Released — Total (₱)</label>
+          <div class="computed" id="crt-net-released" style="color:var(--green);font-size:18px;font-weight:800;">₱ 0.00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- Step 3: Preview & Export (split into two slips — SA gets its own, everyone else shares the second) -->
+  <div class="card" id="crt-preview-card">
+    <div class="card-head">
+      <h3>3. Preview &amp; Export</h3>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="override">
+            Override
+        </button>
+
+        <button class="mode-btn" data-mode="without">
+            Without Override
+        </button>
+      </div>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:18px;">
+
+      <div class="crt-preview-section">
+        <div class="crt-preview-section-head">
+          <h4>Preview 1 — SA</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-green btn-sm" onclick="crtExportJPG('crt-preview-sa','SA')">🖼️ Export JPG</button>
+            <button class="btn btn-primary btn-sm" onclick="crtExportPDF('crt-preview-sa','SA')">📄 Export PDF</button>
+          </div>
+        </div>
+        <div class="crt-preview-scroll">
+          <div id="crt-preview-sa" class="crt-document"></div>
+        </div>
+      </div>
+
+      <div class="crt-preview-section">
+        <div class="crt-preview-section-head">
+          <h4>Preview 2 — Other Roles</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-green btn-sm" onclick="crtExportJPG('crt-preview-others','Others')">🖼️ Export JPG</button>
+            <button class="btn btn-primary btn-sm" onclick="crtExportPDF('crt-preview-others','Others')">📄 Export PDF</button>
+          </div>
+        </div>
+        <div class="crt-preview-scroll">
+          <div id="crt-preview-others" class="crt-document"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="crt-submit-btn" onclick="crtSubmitRelease()">✅ Submit Release</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Commission Release Template ──
+let crtLines = [];
+let crtEditingRowNumber = null;
+let crtLineIdSeq = 1;
+
+// Total Gross Commission Base entered by the user.
+// This is the pool that is distributed across every line, proportional to
+// each line's own Comm. Rate:
+//   line gross = (crtTotalGrossBase / sum of all rates) × line.rate
+let crtTotalGrossBase = 0;
+
+const obtn = document.querySelectorAll(".mode-btn");
+const previewslip = document.querySelectorAll(".crt-preview-section");
+
+let override = true;
+
+// Default active
+document.querySelector('[data-mode="override"]').classList.add("active");
+
+obtn.forEach(button => {
+    button.addEventListener("click", () => {
+
+        obtn.forEach(btn => btn.classList.remove("active"));
+
+        button.classList.add("active");
+
+        override = button.dataset.mode === "override";
+
+        console.log("Override:", override);
+        crtRenderPreview(); // content depends on override mode, not just visibility
+        updatePreview();
+    });
+});
+
+function updatePreview() {
+    if (override) {
+        previewslip.forEach(preview => {
+            preview.style.display = "";
+        });
+    } else {
+        previewslip.forEach((preview, index) => {
+            preview.style.display = index === 0 ? "" : "none";
+        });
+    }
+    crtUpdatePreviewHeadings();
+}
+
+function crtAutoSetOverrideMode() {
+  const isSingleSaLine = crtLines.length === 1 && crtLines[0].position === 'SA';
+  crtSetOverrideMode(!isSingleSaLine);
+}
+
+function crtSetOverrideMode(isOverride) {
+  override = isOverride;
+  obtn.forEach(btn => btn.classList.remove('active'));
+  const targetBtn = document.querySelector(`.mode-btn[data-mode="${isOverride ? 'override' : 'without'}"]`);
+  if (targetBtn) targetBtn.classList.add('active');
+  crtRenderPreview();
+  updatePreview();
+}
+
+function crtUpdatePreviewHeadings() {
+  const heading1 = document.querySelector('#crt-preview-card .crt-preview-section:nth-of-type(1) .crt-preview-section-head h4');
+  if (heading1) heading1.textContent = override ? 'Preview 1 — SA' : 'Preview — Full Breakdown';
+}
+
+// ── Developer data (from "Developers" tab of the CMS Google Sheet) ──
+// Each entry: { name, vat, wht } — vat is 12 or 0, wht is the EWT rate (%).
+// Developers with a blank VAT cell on the sheet are treated as 0% VAT.
+const CRT_DEVELOPERS = [
+  { name: '1988 Dev. Corp.', vat: 12, wht: 15 },
+  { name: '650 Homes', vat: 12, wht: 10 },
+  { name: '8990 Holdings', vat: 0, wht: 10 },
+  { name: 'ACM Homes', vat: 12, wht: 10 },
+  { name: 'Asia Land Realty Development', vat: 0, wht: 10 },
+  { name: 'Asia Landbest', vat: 0, wht: 10 },
+  { name: 'Astraniquinn', vat: 0, wht: 10 },
+  { name: 'Axeia', vat: 12, wht: 10 },
+  { name: 'Ayala Land', vat: 0, wht: 10 },
+  { name: 'Betterland', vat: 0, wht: 10 },
+  { name: 'Borland', vat: 0, wht: 10 },
+  { name: 'CenQ Homes', vat: 12, wht: 15 },
+  { name: 'Charles Builders', vat: 0, wht: 10 },
+  { name: 'CitiHomes Builder and Development, Inc.', vat: 12, wht: 10 },
+  { name: 'Clique', vat: 0, wht: 0 },
+  { name: 'Crowne Pacer', vat: 0, wht: 10 },
+  { name: 'Demeterland', vat: 0, wht: 10 },
+  { name: 'DMCI', vat: 12, wht: 15 },
+  { name: 'Duraville', vat: 0, wht: 10 },
+  { name: 'EAGL Global Properties Inc.', vat: 0, wht: 10 },
+  { name: 'F&E De Castro Corporation', vat: 12, wht: 10 },
+  { name: 'Fadcon', vat: 0, wht: 10 },
+  { name: 'Filinvest', vat: 0, wht: 0 },
+  { name: 'First RGP Land Development Corp.', vat: 12, wht: 10 },
+  { name: 'Four J', vat: 12, wht: 10 },
+  { name: 'GRIS/SNDC', vat: 0, wht: 10 },
+  { name: 'Haustalk', vat: 12, wht: 15 },
+  { name: 'HG III Corporation', vat: 12, wht: 10 },
+  { name: 'Imperial Homes', vat: 12, wht: 10 },
+  { name: 'Kaia Homes', vat: 12, wht: 10 },
+  { name: 'Land Group Inc.', vat: 0, wht: 10 },
+  { name: 'Lessandra', vat: 0, wht: 10 },
+  { name: 'Lynville Land Development Corp.', vat: 0, wht: 10 },
+  { name: 'Masaito Homes', vat: 12, wht: 15 },
+  { name: 'MCR', vat: 12, wht: 10 },
+  { name: 'Nabaja Land Corp', vat: 12, wht: 10 },
+  { name: 'New APEC', vat: 0, wht: 10 },
+  { name: 'Newhall Realty Group Corp.', vat: 0, wht: 10 },
+  { name: 'P.A. Properties', vat: 0, wht: 10 },
+  { name: 'Pacific Ace Real Estate', vat: 0, wht: 10 },
+  { name: 'Peakland/Homemark', vat: 0, wht: 10 },
+  { name: 'Phirst Park', vat: 0, wht: 10 },
+  { name: 'Profriends', vat: 0, wht: 10 },
+  { name: 'Prominence', vat: 0, wht: 10 },
+  { name: 'R Land', vat: 0, wht: 10 },
+  { name: 'Raemulan Lands', vat: 0, wht: 15 },
+  { name: 'RCD Land', vat: 0, wht: 10 },
+  { name: 'Rumali Land', vat: 0, wht: 10 },
+  { name: 'Serve Quest Inc.', vat: 0, wht: 10 },
+  { name: 'Sun and Earth Corp.', vat: 0, wht: 10 },
+  { name: 'TP Corp', vat: 0, wht: 10 },
+  { name: 'Vista Land', vat: 0, wht: 10 }
+];
+
+async function crtLoadRecipientSuggestions() {
+  let list = document.getElementById('crt-recipient-suggestions');
+  if (!list) {
+    list = document.createElement('datalist');
+    list.id = 'crt-recipient-suggestions';
+    document.getElementById('crt-lines-body').closest('table').after(list);
+  }
+  try {
+    const suggestions = await API.getCommissionRecipientSuggestions();
+    list.replaceChildren();
+    suggestions.forEach(person => {
+      const option = document.createElement('option');
+      option.value = person.name;
+      if (person.aliases.length) option.label = person.aliases.join('; ');
+      list.appendChild(option);
+    });
+  } catch (error) {
+    console.error('Could not load agent name suggestions:', error);
+    if (typeof toast === 'function') toast('Agent name suggestions could not load. You can still enter a name manually.', 'error');
+  }
+}
+
+function initCommissionReleaseTemplate() {
+  crtLoadRecipientSuggestions();
+  const devSel = document.getElementById('crt-developer-select');
+  if (devSel) {
+    const currentDevVal = devSel.value;
+    devSel.innerHTML = '<option value="">— Select developer —</option>';
+    const devs = CRT_DEVELOPERS;
+    devs.forEach(d => {
+      const name = d.name || d['Developer Name'] || '';
+      if (!name) return;
+      const vatRaw = d.vat !== undefined ? d.vat : d['VAT'];
+      const whtRaw = d.wht !== undefined ? d.wht : d['Withholding Tax'];
+      const vat = (vatRaw !== undefined && vatRaw !== null && vatRaw !== '') ? parseFloat(vatRaw) : 0;
+      const wht = (whtRaw !== undefined && whtRaw !== null && whtRaw !== '') ? parseFloat(whtRaw) : 15;
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      opt.dataset.vat = isNaN(vat) ? 0 : vat;
+      opt.dataset.wht = isNaN(wht) ? 15 : wht;
+      devSel.appendChild(opt);
+    });
+    devSel.value = currentDevVal;
+  }
+
+  crtInitYearSelector();
+  crtLoadSaleOptionsForYear({ keepSelection: true }); // always fetch fresh data
+  if (!window.crtSaleOptionsData) {
+    crtLoadSaleOptionsForYear();
+  }
+
+  if (!window.crtInitialized) {
+    window.crtInitialized = true;
+    document.getElementById('crt-voucher-no').value = crtGenerateVoucherNo();
+    document.getElementById('crt-release-date').value = new Date().toISOString().split('T')[0];
+    const expectedDate = document.getElementById('crt-expected-release-date');
+    if (expectedDate) expectedDate.value = '';
+    crtLines = [];
+    crtRenderLines();
+  }
+  crtRenderPreview();
+}
+
+function crtGenerateVoucherNo() {
+  return 'CRT-' + new Date().getTime().toString().slice(-6);
+}
+
+function crtInitYearSelector() {
+  const yearSel = document.getElementById('crt-sale-year');
+  if (!yearSel) return;
+  const currentYear = new Date().getFullYear();
+  const prior = yearSel.value;
+  yearSel.innerHTML = '';
+  for (let y = 2020; y <= currentYear; y++) {
+    yearSel.innerHTML += `<option value="${y}">${y}</option>`;
+  }
+  yearSel.value = prior || String(currentYear);
+}
+
+// async function crtLoadSaleOptionsForYear() {
+//   const year = document.getElementById('crt-sale-year').value;
+//   const searchEl = document.getElementById('crt-sale-search');
+//   const hiddenEl = document.getElementById('crt-sale-select');
+
+//   hiddenEl.value = '';
+//   searchEl.value = '';
+//   searchEl.placeholder = 'Loading…';
+//   crtRenderSaleDropdownList([]);
+
+//   try {
+//     const data = await API.getCommissions(String(year));
+
+//     // const ongoingSales = (data || []).filter(c =>
+//     //   (c['Commission Status Label'] || '').toString().trim().toLowerCase() === 'ongoing' &&
+//     //   String(c['Sale ID'] || '').trim() !== '' &&
+//     //   String(c['Sales Agent'] || '').trim() !== ''
+//     // );
+
+//     // const ongoingSales = (data || []).filter(c => {
+//     //   const statusNum = parseFloat(String(c['Commission Status'] || '0').replace('%', '')) || 0;
+//     //   const receivables = parseFloat(c['Receivables']) || 0;
+//     //   return statusNum < 100 && receivables > 0 &&
+//     //     String(c['Sale ID'] || '').trim() !== '' &&
+//     //     String(c['Sales Agent'] || '').trim() !== '';
+//     // });
+
+//     const ongoingSales = (data || []).filter(c => {
+//       const statusNum = parseFloat(String(c['Commission Status'] || '0').replace('%', '')) || 0;
+//       const receivables = parseFloat(c['Receivables']) || 0;
+//       const label = String(c['Commission Status Label'] || '').toUpperCase();
+
+//       return label !== 'CANCELLED' &&
+//             label !== 'FULL COMM' &&
+//             statusNum < 100 &&
+//             receivables > 0 &&
+//             String(c['Sale ID'] || '').trim() !== '' &&
+//             String(c['Sales Agent'] || '').trim() !== '';
+//     });
+
+//     console.log("Ongoing: ", ongoingSales);
+
+//     window.crtSaleOptionsData = ongoingSales.map(c => Object.assign({ Year: year }, c));
+
+//     searchEl.placeholder = '— Manual entry — (type to search)';
+//     crtRenderSaleDropdownList(window.crtSaleOptionsData);
+
+//   } catch (e) {
+//     window.crtSaleOptionsData = [];
+//     searchEl.placeholder = '— Manual entry — (type to search)';
+//     crtRenderSaleDropdownList([]);
+//     toast('Error loading sales for ' + year + ': ' + e.message, 'error');
+//   }
+// }
+
+async function crtLoadSaleOptionsForYear(opts) {
+  const keepSelection = !!(opts && opts.keepSelection);
+  const year = document.getElementById('crt-sale-year').value;
+  const searchEl = document.getElementById('crt-sale-search');
+  const hiddenEl = document.getElementById('crt-sale-select');
+  const previousSaleId = keepSelection ? hiddenEl.value : '';
+
+  if (!keepSelection) {
+    hiddenEl.value = '';
+    searchEl.value = '';
+  }
+  searchEl.placeholder = 'Loading…';
+
+  try {
+    const data = await API.getCommissions(String(year));
+
+    const ongoingSales = (data || []).filter(c => {
+      const statusNum = parseFloat(String(c['Commission Status'] || '0').replace('%', '')) || 0;
+      const receivables = parseFloat(c['Receivables']) || 0;
+      const label = String(c['Commission Status Label'] || '').toUpperCase();
+
+      return label !== 'CANCELLED' &&
+             label !== 'FULL COMM' &&
+             statusNum < 100 &&
+             String(c['Sale ID'] || '').trim() !== '' &&
+             String(c['Sales Agent'] || '').trim() !== '';
+    });
+
+    window.crtSaleOptionsData = ongoingSales.map(c => Object.assign({ Year: year }, c));
+    searchEl.placeholder = '— Manual entry — (type to search)';
+    crtRenderSaleDropdownList(window.crtSaleOptionsData);
+
+    // The sale currently loaded in the template is no longer valid
+    if (previousSaleId && !window.crtSaleOptionsData.some(c => c['Sale ID'] === previousSaleId)) {
+      toast('⚠️ Sale ' + previousSaleId + ' is no longer ongoing (cancelled / fully released). Template was cleared.', 'error');
+      crtResetTemplateData();
+    }
+  } catch (e) {
+    window.crtSaleOptionsData = [];
+    searchEl.placeholder = '— Manual entry — (type to search)';
+    crtRenderSaleDropdownList([]);
+    toast('Error loading sales for ' + year + ': ' + e.message, 'error');
+  }
+}
+
+function crtFormatSaleOptionLabel(c) {
+  const year = c['Year'] || document.getElementById('crt-sale-year').value || '';
+  const saleId = c['Sale ID'] || '';
+  const buyer = c["Buyer's Name"] || '—';
+  const agent = c['Sales Agent'] || '—';
+  const unitId = c['Unit ID'] || '—';
+  return `${year} - ${saleId} - ${buyer} - ${agent} - ${unitId}`;
+}
+
+function crtRenderSaleDropdownList(list) {
+  const dropdown = document.getElementById('crt-sale-dropdown');
+  if (!dropdown) return;
+
+  let html = `<div class="crt-sale-option crt-sale-option-manual" data-sale-id="" onclick="crtSelectSaleOption('')">— Manual entry —</div>`;
+
+  if (list && list.length) {
+    html += list.map(c => {
+      const saleId = c['Sale ID'] || '';
+      const label = crtFormatSaleOptionLabel(c);
+      return `<div class="crt-sale-option" data-sale-id="${esc(saleId)}" onclick="crtSelectSaleOption('${String(saleId).replace(/'/g, "\\'")}')">${esc(label)}</div>`;
+    }).join('');
+  } else if (window.crtSaleOptionsData && window.crtSaleOptionsData.length === 0) {
+    html += `<div class="crt-sale-option-empty">No ongoing sales found for this year</div>`;
+  }
+
+  dropdown.innerHTML = html;
+}
+
+function crtFilterSaleOptions() {
+  const query = (document.getElementById('crt-sale-search').value || '').trim().toLowerCase();
+  const all = window.crtSaleOptionsData || [];
+  const terms = query.split(/\s+/).filter(Boolean);
+
+  const filtered = !terms.length ? all : all.filter(c => {
+    const haystack = [
+      c['Year'], c['Sale ID'], c["Buyer's Name"], c['Sales Agent'], c['Unit ID']
+    ].map(v => (v || '').toString().toLowerCase()).join(' ');
+    return terms.every(term => haystack.includes(term));
+  });
+
+  crtRenderSaleDropdownList(filtered);
+  crtOpenSaleDropdown();
+}
+
+function crtOpenSaleDropdown() {
+  const dropdown = document.getElementById('crt-sale-dropdown');
+  if (dropdown) dropdown.classList.add('open');
+}
+
+function crtCloseSaleDropdown() {
+  const dropdown = document.getElementById('crt-sale-dropdown');
+  if (dropdown) dropdown.classList.remove('open');
+}
+
+function crtSelectSaleOption(saleId) {
+  const hiddenEl = document.getElementById('crt-sale-select');
+  const searchEl = document.getElementById('crt-sale-search');
+
+  hiddenEl.value = saleId || '';
+
+  if (!saleId) {
+    searchEl.value = '';
+    crtCloseSaleDropdown();
+    return;
+  }
+
+  const sale = (window.crtSaleOptionsData || []).find(c => c['Sale ID'] === saleId);
+  searchEl.value = sale ? crtFormatSaleOptionLabel(sale) : saleId;
+  crtCloseSaleDropdown();
+  crtLoadFromSale();
+}
+
+function crtSaleSearchKeydown(event) {
+  const dropdown = document.getElementById('crt-sale-dropdown');
+  if (event.key === 'Escape') {
+    crtCloseSaleDropdown();
+    event.target.blur();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    const first = dropdown && dropdown.querySelector('.crt-sale-option:not(.crt-sale-option-manual)');
+    if (first) crtSelectSaleOption(first.dataset.saleId);
+  }
+}
+
+document.addEventListener('click', function (e) {
+  const combobox = document.getElementById('crt-sale-combobox');
+  if (combobox && !combobox.contains(e.target)) {
+    crtCloseSaleDropdown();
+  }
+});
+
+async function crtLoadFromSale() {
+  const saleId = document.getElementById('crt-sale-select').value;
+  if (!saleId) return;
+
+  const commissionData = window.crtSaleOptionsData || [];
+  const sale = commissionData.find(c => c['Sale ID'] === saleId);
+  if (!sale) { 
+    toast('Sale not found. Try re-selecting the year above.', 'error'); 
+    return; 
+  }
+  
+  document.getElementById('crt-sm-name').value = sale['Sales Agent'] || '';
+  document.getElementById('crt-buyer').value = sale["Buyer's Name"] || '';
+  document.getElementById('crt-project-name').value = sale['Project'] || '';
+  document.getElementById('crt-unit-id').value = sale['Unit ID'] || '';
+  document.getElementById('crt-tsp').value = fmt(sale['Computed TSP'] || 0);
+  crtSetDeveloperSelect(sale['Developer']);
+  
+  const devRate = parseFloat(sale['Developer Comm Rate (%)']) || 0;
+  const agentRate = parseFloat(sale['Agent Comm Rate (%)']) || 0;
+
+  document.getElementById('crt-overall-rate').value = devRate || agentRate;
+
+  const devEntry = CRT_DEVELOPERS.find(d => d.name === sale['Developer']);
+  if (devEntry) {
+    document.getElementById('crt-vat-rate').value = devEntry.vat === 12 ? '12' : '0';
+    document.getElementById('crt-wht-rate').value = devEntry.wht || 15;
+  }
+
+  crtLines = [];
+  const nextStage = crtGetNextUnreleasedStage(sale);
+  if (nextStage) {
+    const partialNote = nextStage.isPartial
+      ? ' (partial — ₱' + fmt(nextStage.releasedAmount) + ' already released of ₱' + fmt(nextStage.amount) + ')'
+      : '';
+    crtAddLineData({
+      position: 'SA',
+      name: sale['Sales Agent'] || '',
+      particulars: nextStage.label + partialNote,
+      rate: agentRate
+    });
+    toast('Loaded Sale ' + saleId + ' — next unreleased: ' + nextStage.label, 'success');
+  } else {
+    crtAddLineData({
+      position: 'SA',
+      name: sale['Sales Agent'] || '',
+      particulars: '',
+      rate: agentRate
+    });
+    toast('Loaded Sale ' + saleId + ' — all commission stages are already fully released.', 'success');
+  }
+  crtAutoSetOverrideMode();
+  crtRenderLines();
+  crtRenderPreview();
+}
+
+function crtConvertToDateInputValue(dateStr) {
+  if (!dateStr) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) return dateStr;
+  const parts = String(dateStr).split('/');
+  if (parts.length === 3) {
+    const [m, d, y] = parts;
+    if (m && d && y) {
+      return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    }
+  }
+  return '';
+}
+
+function crtUpdateSubmitButtonForEditMode() {
+  const btn = document.getElementById('crt-submit-btn');
+  if (!btn) return;
+  btn.textContent = crtEditingRowNumber ? '💾 Save Changes' : '✅ Submit Release';
+}
+
+function crtLoadRowForEdit(row) {
+  crtEditingRowNumber = row['Row Number'];
+
+  document.getElementById('crt-voucher-no').value = row['Voucher No.'] || '';
+
+  const releaseDateInput = document.getElementById('crt-release-date');
+  if (releaseDateInput) releaseDateInput.value = crtConvertToDateInputValue(row['Release Date']);
+
+  document.getElementById('crt-sm-name').value = row['Sales Agent'] || '';
+  document.getElementById('crt-buyer').value = row["Buyer's Name"] || '';
+  document.getElementById('crt-project-name').value = row['Project'] || '';
+  document.getElementById('crt-unit-id').value = row['Unit ID'] || '';
+  document.getElementById('crt-tsp').value = fmt(row['TSP'] || 0);
+  document.getElementById('crt-overall-rate').value = row['Overall Rate (%)'] || '';
+
+  crtSetDeveloperSelect(row['Developer'] || '');
+
+  const yearSel = document.getElementById('crt-sale-year');
+  if (yearSel && row['Sale Year']) yearSel.value = String(row['Sale Year']);
+
+  const saleId = row['Sale ID'] || '';
+  document.getElementById('crt-sale-select').value = saleId;
+  document.getElementById('crt-sale-search').value = saleId || '';
+
+  let lines = [];
+  try { lines = JSON.parse(row['Breakdown JSON'] || '[]'); } catch (e) { lines = []; }
+
+  crtLines = lines.map(l => {
+    const gross = parseFloat(l.gross) || 0;
+    const vatShare = parseFloat(l.vat) || 0;
+    const wht = parseFloat(l.wht) || 0;
+    const rate = parseFloat(l.rate) || 0;
+    const whtRate = gross > 0 ? Math.round((wht / gross) * 100 * 100) / 100 : 0;
+    const posUpper = (l.position || '').toUpperCase();
+    return {
+      id: crtLineIdSeq++,
+      position: l.position || '',
+      positionMode: CRT_POSITION_OPTIONS.indexOf(posUpper) === -1 ? 'custom' : '',
+      name: l.name || '',
+      particulars: l.particulars || '',
+      rate: rate,
+      gross: gross,
+      grossManual: true,
+      vatShare: vatShare,
+      whtRate: whtRate,
+      wht: wht
+    };
+  });
+
+  crtTotalGrossBase = crtLines.reduce((sum, l) => sum + (parseFloat(l.gross) || 0), 0);
+
+  const vatRateEl = document.getElementById('crt-vat-rate');
+  if (vatRateEl && crtLines.length && crtLines[0].gross > 0) {
+    const vatPct = Math.round((crtLines[0].vatShare / crtLines[0].gross) * 100);
+    vatRateEl.value = vatPct >= 6 ? '12' : '0';
+  }
+
+  crtSetOverrideMode(row['Override'] === true || String(row['Override']).toLowerCase() === 'true');
+
+  crtRenderLines();
+  crtRenderPreview();
+
+  const totalGrossInput = document.getElementById('crt-total-gross-input');
+  // if (totalGrossInput) totalGrossInput.value = fmt(crtTotalGrossBase);
+
+  crtUpdateSubmitButtonForEditMode();
+
+  if (saleId) {
+    crtLoadSaleOptionsForYear({ keepSelection: true }).then(() => {
+      const match = (window.crtSaleOptionsData || []).find(c => c['Sale ID'] === saleId);
+      if (match) document.getElementById('crt-sale-search').value = crtFormatSaleOptionLabel(match);
+    });
+  }
+
+  toast('Loaded release ' + (row['Voucher No.'] || '') + ' for editing.', 'success');
+}
+
+// Walks a sale's agent-side milestone chain — CA Stage, then each DP
+// installment in order, then Loan Takeout — the same order and fields
+// Milestone.html's own timeline uses. Returns the first stage with a
+// remaining balance, or null if every stage has already been fully released.
+function crtGetNextUnreleasedStage(sale) {
+  const releasedTotal = parseFloat(sale['Released Commission']) || 0;
+  const devRate = parseFloat(sale['Developer Comm Rate (%)']) || 0;
+  const agentRate = parseFloat(sale['Agent Comm Rate (%)']) || 0;
+  const cashAdvance = parseFloat(sale['Cash Advance']) || 0;
+
+  let agentCashAdvance = 0;
+  if (cashAdvance > 0) {
+    agentCashAdvance = devRate > 0
+      ? Math.round((cashAdvance / devRate) * agentRate * 100) / 100
+      : cashAdvance;
+  }
+
+  const dpAmounts = (sale['DP Release Amounts'] && sale['DP Release Amounts'].length) ? sale['DP Release Amounts'] : [];
+  const loanAmount = parseFloat(sale['Loan Takeout Amount']) || 0;
+
+  const stages = [];
+  if (agentCashAdvance > 0) {
+    stages.push({ label: 'CA Stage — Cash Advance', amount: agentCashAdvance });
+  }
+  dpAmounts.forEach((amt, i) => {
+    const a = parseFloat(amt) || 0;
+    if (a > 0) stages.push({ label: 'DP Installment ' + (i + 1) + '/' + dpAmounts.length, amount: a });
+  });
+  if (loanAmount > 0) {
+    stages.push({ label: 'Loan Takeout', amount: loanAmount });
+  }
+
+  let cumulativeTarget = 0;
+  for (const stage of stages) {
+    const releasedIntoStage = Math.max(0, Math.min(stage.amount, releasedTotal - cumulativeTarget));
+    const remaining = Math.round((stage.amount - releasedIntoStage) * 100) / 100;
+    if (remaining > 0.005) {
+      return {
+        label: stage.label,
+        amount: stage.amount,
+        releasedAmount: Math.round(releasedIntoStage * 100) / 100,
+        remaining: remaining,
+        isPartial: releasedIntoStage > 0.005
+      };
+    }
+    cumulativeTarget += stage.amount;
+  }
+  return null;
+}
+
+
+// ── Line items (Step 2: Commission Breakdown) ──
+
+function crtGetTsp() {
+  const el = document.getElementById('crt-tsp');
+  if (!el) return 0;
+  const val = parseFloat(el.value.replace(/,/g, ''));
+  return isNaN(val) || val < 0 ? 0 : val;
+}
+
+function crtGetWhtRate() {
+  const el = document.getElementById('crt-wht-rate');
+  const v = el ? parseFloat(el.value) : NaN;
+  return isNaN(v) ? 15 : v;
+}
+
+function crtGetVatRate() {
+  const el = document.getElementById('crt-vat-rate');
+  const v = el ? parseFloat(el.value) : NaN;
+  return isNaN(v) ? 12 : v;
+}
+
+function crtFormatPriceInput(input) {
+  if (!input) return;
+
+  const cursorPos = input.selectionStart;
+  const originalLength = input.value.length;
+
+  let raw = input.value.replace(/[^\d.]/g, '');
+  const firstDot = raw.indexOf('.');
+  if (firstDot !== -1) {
+    raw = raw.slice(0, firstDot + 1) + raw.slice(firstDot + 1).replace(/\./g, '');
+  }
+
+  let [intPart, decPart] = raw.split('.');
+  if (decPart !== undefined) decPart = decPart.slice(0, 2);
+
+  intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const formatted = decPart !== undefined ? `${intPart}.${decPart}` : intPart;
+
+  input.value = formatted;
+
+  const newPos = Math.max(0, cursorPos + (formatted.length - originalLength));
+  input.setSelectionRange(newPos, newPos);
+}
+
+function crtFormatPriceOnBlur(input) {
+  if (!input) return;
+  const raw = input.value.replace(/,/g, '');
+  if (raw === '') return;
+  const num = parseFloat(raw);
+  if (!isNaN(num)) {
+    input.value = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+}
+
+function crtSetDeveloperSelect(devName) {
+  const devSel = document.getElementById('crt-developer-select');
+  if (!devSel) return;
+
+  const target = (devName || '').trim().toLowerCase();
+  if (!target) { devSel.value = ''; return; }
+
+  const options = Array.from(devSel.options);
+  const exact = options.find(o => o.value === devName);
+  if (exact) { devSel.value = exact.value; return; }
+
+  const fuzzy = options.find(o => o.value.trim().toLowerCase() === target);
+  if (fuzzy) {
+    devSel.value = fuzzy.value;
+  } else {
+    devSel.value = '';
+    console.warn('Developer "' + devName + '" from this sale was not found in CRT_DEVELOPERS. Add it to that array, or check for a spelling/whitespace mismatch.');
+  }
+}
+
+function crtOnDeveloperChange() {
+  const devSel = document.getElementById('crt-developer-select');
+  const name = devSel.value;
+  if (!name) return;
+
+  const selectedOpt = devSel.options[devSel.selectedIndex];
+  if (!selectedOpt || selectedOpt.dataset.vat === undefined) {
+    return;
+  }
+  const vat = parseFloat(selectedOpt.dataset.vat);
+  const wht = parseFloat(selectedOpt.dataset.wht);
+
+  const vatEl = document.getElementById('crt-vat-rate');
+  if (vatEl) {
+    vatEl.value = (!isNaN(vat) && vat >= 6) ? '12' : '0';
+  }
+
+  const whtEl = document.getElementById('crt-wht-rate');
+  if (whtEl && !isNaN(wht)) {
+    whtEl.value = wht;
+  }
+
+  crtRecalcAllLines();
+  crtRenderPreview();
+}
+
+// FUNDS lines are a straight pass-through — no VAT, no WHT deducted.
+// Net Comm. for FUNDS always equals its full Gross Comm.
+function crtIsFundsLine(line) {
+  return line && line.position === 'FUNDS';
+}
+
+function crtLineFigures(line) {
+  const gross = parseFloat(line.gross) || 0;
+  const vatAmt = parseFloat(line.vatShare) || 0;
+  const whtAmt = parseFloat(line.wht) || 0;
+  const net = Math.round((gross - vatAmt - whtAmt) * 100) / 100;
+  return { gross, vatAmt, whtAmt, net };
+}
+
+// function crtAddLineData(data) {
+//   const rate = parseFloat(data.rate) || 0;
+//   const whtRate = crtGetWhtRate();
+
+//   // Gross is the line's share of the Total Gross Comm. pool, proportional
+//   // to its own Comm. Rate against the sum of all rates:
+//   //   gross = (crtTotalGrossBase / totalRate) × rate
+//   // The new line isn't in crtLines yet, so its own rate is added to the sum.
+//   const totalRate =
+//     crtLines.reduce((s, l) => s + (parseFloat(l.rate) || 0), 0) + rate;
+
+//   const gross = totalRate > 0
+//     ? Math.round((crtTotalGrossBase / totalRate) * rate * 100) / 100
+//     : 0;
+
+//   // VAT Share and Withholding Tax are each a DIRECT percentage of Gross Comm.
+//   const vatShare = Math.round(
+//     (gross * crtGetVatRate() / 100) * 100
+//   ) / 100;
+
+//   const wht = Math.round(
+//     (gross * whtRate / 100) * 100
+//   ) / 100;
+
+//   crtLines.push({
+//     id: crtLineIdSeq++,
+//     position: data.position || '',
+//     positionMode: data.positionMode || '',
+//     particulars: data.particulars || '',
+//     rate,
+//     gross,
+//     grossManual: true,
+//     vatShare,
+//     wht
+//   });
+// }
+
+function crtAddLineData(data) {
+  const rate = parseFloat(data.rate) || 0;
+  const whtRate = (data.whtRate !== undefined && data.whtRate !== null && data.whtRate !== '')
+    ? parseFloat(data.whtRate)
+    : crtGetWhtRate(); // falls back to the global default for new lines
+
+  const totalRate =
+    crtLines.reduce((s, l) => s + (parseFloat(l.rate) || 0), 0) + rate;
+
+  const gross = totalRate > 0
+    ? Math.round((crtTotalGrossBase / totalRate) * rate * 100) / 100
+    : 0;
+
+  // const vatShare = Math.round((gross * crtGetVatRate() / 100) * 100) / 100;
+  // const wht = Math.round((gross * whtRate / 100) * 100) / 100;
+
+  // crtLines.push({
+  //   id: crtLineIdSeq++,
+  //   position: data.position || '',
+  //   positionMode: data.positionMode || '',
+  //   particulars: data.particulars || '',
+  //   rate,
+  //   gross,
+  //   grossManual: true,
+  //   vatShare,
+  //   whtRate,
+  //   wht
+  // });
+
+  const isFunds = data.position === 'FUNDS';
+
+  const vatShare = isFunds ? 0 : Math.round(
+    (gross * crtGetVatRate() / 100) * 100
+  ) / 100;
+
+  const wht = isFunds ? 0 : Math.round(
+    (gross * whtRate / 100) * 100
+  ) / 100;
+
+  crtLines.push({
+    id: crtLineIdSeq++,
+    position: data.position || '',
+    positionMode: data.positionMode || '',
+    name: data.name || '',
+    particulars: data.particulars || '',
+    rate,
+    gross,
+    grossManual: true,
+    vatShare,
+    whtRate: isFunds ? 0 : whtRate,
+    wht
+  });
+}
+
+// Per-line Withholding Tax rate — independent of the global EWT default,
+// same pattern as crtUpdateLineRate but only this line's WHT/Net change.
+// function crtUpdateLineWhtRate(id, value) {
+//   const line = crtLines.find(l => l.id === id);
+//   if (!line) return;
+
+//   const newWhtRate = parseFloat(value) || 0;
+//   line.whtRate = newWhtRate;
+
+//   line.wht = Math.round((line.gross * newWhtRate / 100) * 100) / 100;
+
+//   crtSyncLineDisplay(id);
+//   crtUpdateTotalsRow();
+//   crtRenderPreview();
+// }
+function crtUpdateLineWhtRate(id, value) {
+  const line = crtLines.find(l => l.id === id);
+  if (!line) return;
+
+  // FUNDS rate is locked at 0 — ignore any attempted edit (input is
+  // also disabled in the UI, this is just a safety net).
+  if (crtIsFundsLine(line)) {
+    line.whtRate = 0;
+    line.wht = 0;
+    crtRenderLines();
+    crtRenderPreview();
+    return;
+  }
+
+  const newWhtRate = parseFloat(value) || 0;
+  line.whtRate = newWhtRate;
+  line.wht = Math.round((line.gross * newWhtRate / 100) * 100) / 100;
+
+  crtSyncLineDisplay(id);
+  crtUpdateTotalsRow();
+  crtRenderPreview();
+}
+
+
+function crtAddLine() {
+  crtAddLineData({ position: '', particulars: '', rate: 0 });
+  crtAutoSetOverrideMode();
+  crtRenderLines();
+  crtRenderPreview();
+}
+
+function crtRemoveLine(id) {
+  crtLines = crtLines.filter(l => l.id !== id);
+  crtAutoSetOverrideMode();
+  // crtRenderLines();
+  // crtRenderPreview();
+  crtRecalcAllLines();
+}
+
+function crtUpdateLinePosition(id, value) {
+  const line = crtLines.find(l => l.id === id);
+  if (line) line.position = value;
+  crtRenderPreview();
+}
+
+const CRT_POSITION_OPTIONS = ['SA', 'SM', 'SUPERVISOR', 'OM', 'COFOUNDER', 'FOUNDER', 'FUNDS'];
+
+// function crtUpdateLinePositionMode(id, value) {
+//   const line = crtLines.find(l => l.id === id);
+//   if (!line) return;
+//   if (value === 'OTHERS') {
+//     line.positionMode = 'custom';
+//     line.position = '';
+//   } else {
+//     line.positionMode = '';
+//     line.position = value;
+//   }
+//   crtAutoSetOverrideMode();
+//   crtRenderLines();
+//   crtRenderPreview();
+// }
+
+function crtUpdateLinePositionMode(id, value) {
+  const line = crtLines.find(l => l.id === id);
+  if (!line) return;
+  if (value === 'OTHERS') {
+    line.positionMode = 'custom';
+    line.position = '';
+  } else {
+    line.positionMode = '';
+    line.position = value;
+  }
+
+  // Position changed — FUNDS status may have flipped, so recompute
+  // this line's VAT/WHT immediately (gross doesn't change here).
+  if (crtIsFundsLine(line)) {
+    line.whtRate = 0;
+    line.vatShare = 0;
+    line.wht = 0;
+  } else {
+    line.vatShare = Math.round((line.gross * crtGetVatRate() / 100) * 100) / 100;
+    line.wht = Math.round((line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100) / 100;
+  }
+
+  crtAutoSetOverrideMode();
+  crtRenderLines();
+  crtRenderPreview();
+}
+
+
+function crtUpdateLineParticulars(id, value) {
+  const line = crtLines.find(l => l.id === id);
+  if (line) line.particulars = value;
+  crtRenderPreview();
+}
+
+function crtFocusParticulars(event) {
+  if (event.key !== 'Enter' || event.isComposing) return;
+
+  const row = event.target.closest('tr');
+  const particulars = row.querySelector('[data-crt-particulars]');
+
+  if (particulars) particulars.focus();
+}
+
+function crtUpdateLineName(id, value) {
+  const line = crtLines.find(l => l.id === id);
+  if (line) line.name = value;
+  crtRenderPreview();
+}
+
+// The sum of every line's Comm. Rate can never exceed the Overall Commission
+// Rate (Step 1) — an edit that would push the total over the cap is rejected
+// outright and the input is reverted to its last valid value.
+function crtUpdateLineRate(id, value) {
+  const line = crtLines.find(l => l.id === id);
+  if (!line) return;
+
+  const newRate = parseFloat(value) || 0;
+
+  const overallRate =
+    parseFloat(
+      document.getElementById('crt-overall-rate')?.value
+    ) || 0;
+
+  // Overall rate must be set first
+  if (overallRate === 0) {
+    const row = document.querySelector(
+      `#crt-lines-body tr[data-line-id="${id}"]`
+    );
+
+    const rateInput = row
+      ? row.querySelector('td:nth-child(4) input')
+      : null;
+
+    if (rateInput) {
+      rateInput.value = line.rate || '0';
+    }
+
+    toast(
+      '⚠️ Overall Commission Rate is 0. Please set it first.',
+      'error'
+    );
+
+    return;
+  }
+
+  // Check total line rates
+  const otherLinesTotal = crtLines.reduce(
+    (sum, l) =>
+      sum + (
+        l.id === id
+          ? 0
+          : (parseFloat(l.rate) || 0)
+      ),
+    0
+  );
+
+  const attemptedTotal =
+    Math.round(
+      (otherLinesTotal + newRate) * 100
+    ) / 100;
+
+  if (attemptedTotal > overallRate + 0.001) {
+
+    const maxAllowedForThisLine =
+      Math.max(
+        0,
+        Math.round(
+          (overallRate - otherLinesTotal) * 100
+        ) / 100
+      );
+
+    toast(
+      `⚠️ Total Comm. Rate can't exceed the Overall Commission Rate (${overallRate}%). Max for this line: ${maxAllowedForThisLine}%`,
+      'error'
+    );
+
+    const row = document.querySelector(
+      `#crt-lines-body tr[data-line-id="${id}"]`
+    );
+
+    const rateInput = row
+      ? row.querySelector('td:nth-child(4) input')
+      : null;
+
+    if (rateInput) {
+      rateInput.value = line.rate || '';
+    }
+
+    return;
+  }
+
+  // Save rate
+  line.rate = newRate;
+
+  // ==========================================================
+  // GROSS COMMISSION — pool split
+  //   gross = (Total Gross Comm. / sum of all rates) × this line's rate
+  // The line is already saved in crtLines, so its own new rate is
+  // included by the reduce below.
+  // ==========================================================
+
+  const totalRate =
+    crtLines.reduce((s, l) => s + (parseFloat(l.rate) || 0), 0);
+
+  line.gross = totalRate > 0
+    ? Math.round((crtTotalGrossBase / totalRate) * (parseFloat(line.rate) || 0) * 100) / 100
+    : 0;
+
+  line.grossManual = true;
+
+  // ==========================================================
+  // VAT SHARE — direct percentage of Gross Comm
+  // ==========================================================
+
+  // line.vatShare = Math.round(
+  //   (line.gross * crtGetVatRate() / 100) * 100
+  // ) / 100;
+
+  // // ==========================================================
+  // // WITHHOLDING TAX — direct percentage of Gross Comm
+  // // ==========================================================
+
+  // // line.wht = Math.round(
+  // //   (line.gross * crtGetWhtRate() / 100) * 100
+  // // ) / 100;
+
+  // line.wht = Math.round(
+  //   (line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100
+  // ) / 100;
+
+  // // A rate change shifts every OTHER line's share of the pool too, so
+  // // recompute them all.
+  // crtLines.forEach(l => {
+  //   if (l.id === id) return;
+  //   const r = parseFloat(l.rate) || 0;
+  //   l.gross = totalRate > 0
+  //     ? Math.round((crtTotalGrossBase / totalRate) * r * 100) / 100
+  //     : 0;
+  //   l.vatShare = Math.round((l.gross * crtGetVatRate() / 100) * 100) / 100;
+  //   //l.wht = Math.round((l.gross * crtGetWhtRate() / 100) * 100) / 100;
+  //   l.wht = Math.round((l.gross * (parseFloat(l.whtRate) || 0) / 100) * 100) / 100;
+  // });
+
+  if (crtIsFundsLine(line)) {
+    line.vatShare = 0;
+    line.wht = 0;
+  } else {
+    line.vatShare = Math.round(
+      (line.gross * crtGetVatRate() / 100) * 100
+    ) / 100;
+
+    line.wht = Math.round(
+      (line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100
+    ) / 100;
+  }
+
+  // A rate change shifts every OTHER line's share of the pool too, so
+  // recompute them all.
+  crtLines.forEach(l => {
+    if (l.id === id) return;
+    const r = parseFloat(l.rate) || 0;
+    l.gross = totalRate > 0
+      ? Math.round((crtTotalGrossBase / totalRate) * r * 100) / 100
+      : 0;
+    if (crtIsFundsLine(l)) {
+      l.vatShare = 0;
+      l.wht = 0;
+    } else {
+      l.vatShare = Math.round((l.gross * crtGetVatRate() / 100) * 100) / 100;
+      l.wht = Math.round((l.gross * (parseFloat(l.whtRate) || 0) / 100) * 100) / 100;
+    }
+  });
+
+  // Update display
+  crtLines.forEach(l => {
+    crtSyncLineDisplay(l.id);
+  });
+
+  crtUpdateTotalsRow();
+  crtRenderPreview();
+}
+
+
+// Recomputes every line's gross/vat/wht from the current pool split.
+// Called when VAT rate, WHT rate, or TSP changes.
+function crtRecalcAllLines() {
+
+  const vatRate = crtGetVatRate();
+  const whtRate = crtGetWhtRate();
+
+  const totalRate =
+    crtLines.reduce((s, l) => s + (parseFloat(l.rate) || 0), 0);
+
+  crtLines.forEach(line => {
+
+    const rate =
+      parseFloat(line.rate) || 0;
+
+    // ========================================================
+    // GROSS COMMISSION — pool split
+    // ========================================================
+
+    line.gross = totalRate > 0
+      ? Math.round((crtTotalGrossBase / totalRate) * rate * 100) / 100
+      : 0;
+
+    line.grossManual = true;
+
+    // ========================================================
+    // VAT SHARE — direct percentage of Gross Comm
+    // ========================================================
+
+    // line.vatShare = Math.round(
+    //   (line.gross * vatRate / 100) * 100
+    // ) / 100;
+
+    // // ========================================================
+    // // WITHHOLDING TAX — direct percentage of Gross Comm
+    // // ========================================================
+
+    // // line.wht = Math.round(
+    // //   (line.gross * whtRate / 100) * 100
+    // // ) / 100;
+
+    // // Keep each line's own rate; only backfill from the global default
+    // // if this line somehow doesn't have one yet.
+    // if (line.whtRate === undefined || line.whtRate === null || isNaN(parseFloat(line.whtRate))) {
+    //   line.whtRate = crtGetWhtRate();
+    // }
+    // line.wht = Math.round(
+    //   (line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100
+    // ) / 100;
+
+    if (crtIsFundsLine(line)) {
+      line.whtRate = 0;
+      line.vatShare = 0;
+      line.wht = 0;
+    } else {
+      line.vatShare = Math.round(
+        (line.gross * vatRate / 100) * 100
+      ) / 100;
+
+      if (line.whtRate === undefined || line.whtRate === null || isNaN(parseFloat(line.whtRate))) {
+        line.whtRate = crtGetWhtRate();
+      }
+      line.wht = Math.round(
+        (line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100
+      ) / 100;
+    }
+
+  });
+
+  crtRenderLines();
+  crtRenderPreview();
+}
+
+function crtLineNetTotal() {
+  return crtLines.reduce((sum, l) => sum + crtLineFigures(l).net, 0);
+}
+
+// function crtRenderLines() {
+//   const body = document.getElementById('crt-lines-body');
+//   if (!body) return;
+
+//   if (!crtLines.length) {
+//     body.innerHTML = '<tr><td colspan="8" class="crt-empty-lines">No lines added — click "+ Add Line" to add a recipient (e.g. SM, Founder, CEO, Agent).</td></tr>';
+//   } else {
+//     body.innerHTML = crtLines.map(l => {
+//       const { gross, vatAmt, whtAmt, net } = crtLineFigures(l);
+//       return `
+//       <tr data-line-id="${l.id}">
+//         <td>
+//           <select onchange="crtUpdateLinePositionMode(${l.id}, this.value)">
+//             <option value="">Select…</option>
+//             ${CRT_POSITION_OPTIONS.map(opt => `<option value="${opt}" ${l.positionMode !== 'custom' && l.position === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+//             <option value="OTHERS" ${l.positionMode === 'custom' ? 'selected' : ''}>OTHERS (custom)</option>
+//           </select>
+//           ${l.positionMode === 'custom' ? `<input type="text" placeholder="Custom position" value="${esc(l.position)}" oninput="crtUpdateLinePosition(${l.id}, this.value)" style="margin-top:4px;width:100%;" />` : ''}
+//         </td>
+//         <td><input type="text" placeholder="Name / description" value="${esc(l.particulars)}" oninput="crtUpdateLineParticulars(${l.id}, this.value)" /></td>
+//         <td><input type="number" step="0.01" min="0" max="100" placeholder="0" value="${l.rate || ''}" oninput="crtUpdateLineRate(${l.id}, this.value)" /></td>
+//         <td><span class="crt-line-gross">₱ ${fmt(gross)}</span></td>
+//         <td><span class="crt-line-vat">₱ ${fmt(vatAmt)}</span></td>
+//         <td><span class="crt-line-wht">₱ ${fmt(whtAmt)}</span></td>
+//         <td><span class="crt-line-net">₱ ${fmt(net)}</span></td>
+//         <td><button type="button" class="crt-remove-row" onclick="crtRemoveLine(${l.id})" title="Remove line">✕</button></td>
+//       </tr>
+//     `;
+//     }).join('') + `
+//       <tr class="crt-row-total-input">
+//         <td>Total</td>
+//         <td></td>
+//         <td class="crt-amt"><span id="crt-total-rate">0.00%</span></td>
+//         <td><input type="number" step="0.01" min="0" id="crt-total-gross-input" placeholder="0.00" oninput="crtUpdateTotalGross(this.value)" /></td>
+//         <td class="crt-amt"><span class="crt-total-sum" id="crt-total-vat">₱ 0.00</span></td>
+//         <td class="crt-amt"><span class="crt-total-sum" id="crt-total-wht">₱ 0.00</span></td>
+//         <td class="crt-amt"><span class="crt-total-sum" id="crt-total-net">₱ 0.00</span></td>
+//         <td></td>
+//       </tr>
+//     `;
+//   }
+
+//   const netEl = document.getElementById('crt-net-released');
+//   if (netEl) netEl.innerHTML = '₱ ' + fmt(crtLineNetTotal());
+//   crtUpdateTotalsRow();
+// }
+
+function crtRenderLines() {
+  const body = document.getElementById('crt-lines-body');
+  if (!body) return;
+
+  // Preserve the entered release amount when rebuilding the recipient table.
+  const releaseAmountInput = document.getElementById('crt-total-gross-input');
+  const releaseAmountValue = releaseAmountInput
+    ? releaseAmountInput.value
+    : (crtTotalGrossBase ? String(crtTotalGrossBase) : '');
+
+  if (!crtLines.length) {
+    body.innerHTML = '<tr><td colspan="10" class="crt-empty-lines">No lines added — click "+ Add Line" to add a recipient (e.g. SM, Founder, CEO, Agent).</td></tr>';
+  } else {
+    body.innerHTML = crtLines.map(l => {
+      const { gross, vatAmt, whtAmt, net } = crtLineFigures(l);
+      return `
+      <tr data-line-id="${l.id}">
+        <td>
+          <select onchange="crtUpdateLinePositionMode(${l.id}, this.value)">
+            <option value="">Select…</option>
+            ${CRT_POSITION_OPTIONS.map(opt => `<option value="${opt}" ${l.positionMode !== 'custom' && l.position === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+            <option value="OTHERS" ${l.positionMode === 'custom' ? 'selected' : ''}>OTHERS (custom)</option>
+          </select>
+          ${l.positionMode === 'custom' ? `<input type="text" placeholder="Custom position" value="${esc(l.position)}" oninput="crtUpdateLinePosition(${l.id}, this.value)" style="margin-top:4px;width:100%;" />` : ''}
+        </td>
+        <td>
+          <input type="text"
+            placeholder="Name"
+            list="crt-recipient-suggestions"
+            autocomplete="off"
+            value="${esc(l.name || '')}"
+            oninput="crtUpdateLineName(${l.id}, this.value)"
+            onkeyup="crtFocusParticulars(event)" />
+        </td>
+
+        <td>
+          <input type="text"
+            data-crt-particulars
+            placeholder="Description"
+            value="${esc(l.particulars)}"
+            oninput="crtUpdateLineParticulars(${l.id}, this.value)" />
+        </td>
+        <td><input type="number" step="0.01" min="0" max="100" placeholder="0" value="${l.rate || ''}" oninput="crtUpdateLineRate(${l.id}, this.value)" /></td>
+        <td><input type="number" step="0.01" min="0" max="100" placeholder="0" value="${crtIsFundsLine(l) ? 0 : (l.whtRate !== undefined && l.whtRate !== null ? l.whtRate : '')}" ${crtIsFundsLine(l) ? 'disabled' : ''} oninput="crtUpdateLineWhtRate(${l.id}, this.value)" /></td>
+        <td><span class="crt-line-gross">₱ ${fmt(gross)}</span></td>
+        <td><span class="crt-line-vat">₱ ${fmt(vatAmt)}</span></td>
+        <td><span class="crt-line-wht">₱ ${fmt(whtAmt)}</span></td>
+        <td><span class="crt-line-net">₱ ${fmt(net)}</span></td>
+        <td><button type="button" class="crt-remove-row" onclick="crtRemoveLine(${l.id})" title="Remove line">✕</button></td>
+      </tr>
+    `;
+    }).join('') + `
+      <tr class="crt-row-total-input">
+        <td>Total</td>
+        <td></td>
+        <td></td>
+        <td class="crt-amt"><span id="crt-total-rate">0.00%</span></td>
+        <td></td>
+        <td><input type="number" step="0.01" min="0" id="crt-total-gross-input" placeholder="0.00" oninput="crtUpdateTotalGross(this.value)" /></td>
+        <td class="crt-amt"><span class="crt-total-sum" id="crt-total-vat">₱ 0.00</span></td>
+        <td class="crt-amt"><span class="crt-total-sum" id="crt-total-wht">₱ 0.00</span></td>
+        <td class="crt-amt"><span class="crt-total-sum" id="crt-total-net">₱ 0.00</span></td>
+        <td></td>
+      </tr>
+    `;
+  }
+
+  const rebuiltReleaseAmountInput = document.getElementById('crt-total-gross-input');
+  if (rebuiltReleaseAmountInput) rebuiltReleaseAmountInput.value = releaseAmountValue;
+
+  const netEl = document.getElementById('crt-net-released');
+  if (netEl) netEl.innerHTML = '₱ ' + fmt(crtLineNetTotal());
+  crtUpdateTotalsRow();
+}
+
+
+// Refreshes the totals row at the bottom of the CRT line-items table.
+// The editable Gross Comm. input (#crt-total-gross-input) is deliberately
+// left alone here so it keeps whatever the user typed.
+function crtUpdateTotalsRow() {
+
+  const totalRateEl =
+    document.getElementById('crt-total-rate');
+
+  if (!totalRateEl) return;
+
+  const totalVatEl =
+    document.getElementById('crt-total-vat');
+
+  const totalWhtEl =
+    document.getElementById('crt-total-wht');
+
+  const totalNetEl =
+    document.getElementById('crt-total-net');
+
+  const totalRate = crtLines.reduce(
+    (sum, line) =>
+      sum + (
+        parseFloat(line.rate) || 0
+      ),
+    0
+  );
+
+  const totalVat = crtLines.reduce(
+    (sum, line) =>
+      sum + crtLineFigures(line).vatAmt,
+    0
+  );
+
+  const totalWht = crtLines.reduce(
+    (sum, line) =>
+      sum + crtLineFigures(line).whtAmt,
+    0
+  );
+
+  const totalNet = crtLineNetTotal();
+
+  totalRateEl.textContent =
+    totalRate.toFixed(2) + '%';
+
+  if (totalVatEl) {
+    totalVatEl.textContent =
+      '₱ ' + fmt(totalVat);
+  }
+
+  if (totalWhtEl) {
+    totalWhtEl.textContent =
+      '₱ ' + fmt(totalWht);
+  }
+
+  if (totalNetEl) {
+    totalNetEl.textContent =
+      '₱ ' + fmt(totalNet);
+  }
+}
+
+// Editing the Gross Comm. total sets the pool (crtTotalGrossBase) and
+// redistributes it across every line in proportion to each line's own
+// Comm. Rate:
+//   line gross = (crtTotalGrossBase / sum of all rates) × line.rate
+// VAT Share and Withholding Tax are each a direct percentage of the
+// resulting Gross for every line.
+function crtUpdateTotalGross(value) {
+
+  crtTotalGrossBase =
+    parseFloat(
+      String(value || '').replace(/,/g, '')
+    ) || 0;
+
+  const vatRate = crtGetVatRate();
+  const whtRate = crtGetWhtRate();
+
+  const totalRate =
+    crtLines.reduce((s, l) => s + (parseFloat(l.rate) || 0), 0);
+
+  crtLines.forEach(line => {
+
+    const rate =
+      parseFloat(line.rate) || 0;
+
+    // GROSS COMMISSION — pool split
+    line.gross = totalRate > 0
+      ? Math.round((crtTotalGrossBase / totalRate) * rate * 100) / 100
+      : 0;
+
+    line.grossManual = true;
+
+    // VAT SHARE — direct percentage of Gross Comm
+    // line.vatShare = Math.round(
+    //   (line.gross * vatRate / 100) * 100
+    // ) / 100;
+
+    // // WITHHOLDING TAX — direct percentage of Gross Comm
+    // // line.wht = Math.round(
+    // //   (line.gross * whtRate / 100) * 100
+    // // ) / 100;
+
+    // line.wht = Math.round(
+    //   (line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100
+    // ) / 100;
+
+    if (crtIsFundsLine(line)) {
+      // FUNDS — no VAT, no WHT, net = full gross
+      line.vatShare = 0;
+      line.wht = 0;
+    } else {
+      // VAT SHARE — direct percentage of Gross Comm
+      line.vatShare = Math.round(
+        (line.gross * vatRate / 100) * 100
+      ) / 100;
+
+      // WITHHOLDING TAX — direct percentage of Gross Comm
+      line.wht = Math.round(
+        (line.gross * (parseFloat(line.whtRate) || 0) / 100) * 100
+      ) / 100;
+    }
+
+  });
+
+  crtLines.forEach(line => {
+    crtSyncLineDisplay(line.id);
+  });
+
+  crtUpdateTotalsRow();
+  crtRenderPreview();
+}
+
+// Lightweight refresh used while typing inside a line — updates only the
+// computed ₱ figures for that row plus the running total, without
+// rebuilding the table and losing focus.
+function crtSyncLineDisplay(id) {
+  const row = document.querySelector(`#crt-lines-body tr[data-line-id="${id}"]`);
+  const line = crtLines.find(l => l.id === id);
+  if (!row || !line) return;
+
+  const { gross, vatAmt, whtAmt, net } = crtLineFigures(line);
+
+  const grossEl = row.querySelector('.crt-line-gross');
+  if (grossEl) grossEl.textContent = `₱ ${fmt(gross)}`;
+
+  const vatEl = row.querySelector('.crt-line-vat');
+  if (vatEl) vatEl.textContent = `₱ ${fmt(vatAmt)}`;
+
+  const whtEl = row.querySelector('.crt-line-wht');
+  if (whtEl) whtEl.textContent = `₱ ${fmt(whtAmt)}`;
+
+  const netEl = row.querySelector('.crt-line-net');
+  if (netEl) netEl.textContent = `₱ ${fmt(net)}`;
+
+  const totalEl = document.getElementById('crt-net-released');
+  if (totalEl) totalEl.innerHTML = '₱ ' + fmt(crtLineNetTotal());
+
+  crtUpdateTotalsRow();
+}
+
+// ── Commission Slip document assets (embedded to avoid external hosting) ──
+const CRT_LOGO_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAABCCAIAAAAaDCU0AAAVl0lEQVR4nO18+XNdx5Xe19237/I24GEldoIkuMDcF4kSRdIWKUsaU/Z4RppJNOXypFJJTaoyqUpSyd8xlamZSX4YpxQq8YxteTzWZsu2JGpELZRIcAEXkKAAAiSI7T3g7Xfp7pMfHkGCIilRXMQnl75C4d166Ne3+7vfO+f06dNg+XwetQpiAAzjBHAYGwC4DxgDixgsx3J4KCuz2dkZbadgx6UT59yC4uxaF/wWfS9+39y/KXzuvWsTHOAGMNyAqasECVIJHskwqybPIDvqssCWAswAuPK7hmE96AF8FhgB4DAC3ID5hiuQxYkLMq4JcXkc5cnozIeu9GJNy43wfJKaGIge9MA/BzVNehVcCK1CEqFlCRbB0UqaMsx8/vTBlJ7Ljx5PtS835RxPG8kYiGl8TfpdginBKURARkjjuCCwMuZO5M8c1BND07kpPwxYscGTBF0UFphwAm1Mbc+rpgcHgDFmTMQYY+BSaVAJFwfU+becmTN6frpcKIuGpbElfYg1EJPGaGJU+46q1kk3Goa4tGxOhvsZ5E6G598y596TxVlSzHbb7OXf9FbsRqpPaSvSihSBcbDP7/hLGPytUOuiYIxFkXE481jAosnc0MFo9iwvZQv5ShYNjWv31q3/tk4tg0hq2CBLaW4+n/EHjFpXOoBUKmUJjdz4/OCb5YlTVm6aGZl1O1c985+xdCucNMEuB2UGi5gR4lNutKqqRbquBpS3jN+/DHwFSA/DUOppTJzUmWGhQuamjdOxatt30PuQTvUYMjqKjDGA4pwxMP11yHj3EIzpQl7MjKj5SWMn3cZldRufgN1KTp0ho7WOokgIgS9kpxcvoL501dc66Zzgcl4pFEQljIzTvGyLs+JhJJdB1IWa6SiKoggAETFW87Z8AbVOuiBDhXmHW0WRTi571Fn1OJJdpLxihbgFQ5oJboiI4VrE8kDt9e2g1kk3DMQkT7SkurfA4kh0ap5S4FyQRsRAADhjV2TODIgDpsajstoj/frogmBpx+NeCo6HmKSIaR0BHmPgXBPpBX4JzAAGzADiJub9uizY4usH8HhqhXRiMMwYZjhxTgAzhhvNFcgSMi4tFK1WWyLrgxNiDByAtohpQBmKhKh2U80ysk9bmFsyvvDXL9ci1QrphpnQVZ7wgtCXJDzHqVCpxPJhqACrguSZPE4Mz3xw8FQwW2kydkcqsWFD7+Ztzam0KPu62scVcjnHQrDOFl4X3ap6/amnshBl3gb7dNchaa2QDkBwUUKQsuvnVX4kM3rw6IGRzNl0qmnP+n0NzevOZMq/eHdw4MC57PBUNHYppn1bFr+zb9sP/+1TD+/oh45u+z4P3tzXCunCcDuU5XLhrbGPf3Hw9bdPvFXm8+s3rvj2+n4/mRwrBkc+GTs2eLY4maOsTwEUNGdBKp1c0tZiCaGUBq6mXPg1wdbkOqlWSAd4KVc5NDDw1y+9+M4nH8letnpDz7otG9o6elLJnndOTBweHM4VIpPXKGkoE3HVlE7t3r2jsTEdRYoYwDgn68Fmsm4TtUI6McRSdfF02mtIu/MJK626uts29azqTfaMFHMnRqcvTZYqcwZ5bXwAFiy7d3l7d0+7HbOIKzIcgIEFGE4c4OwLaPzLfk61Qjoj6ChY3tvzr597dv6V+XJzpmfJkjanyTWx86OZ82OZ3HTZ5DUiAViwXXjRxq0b69MJwcE5jwwALshipFHzS9MaIZ1zMnFXGtg7V/fnw6c/mHl3RXNnE0+j6Gaz+bn5QJQFfGHHkookuV4qEdu0ZWNDoycsY5gyjPOqHSfGbsuQ3zxUJ2YAMAK/n/q/W9I5XfFehog4IwbDUM1ocwK/YfqMrnyEgKuJb2IwQD6XSyQTTLA9mx8tHZ1aluyK88R0vlQuFjkZ13VFwmGu4BGzYm5d0os3xSCgGTdwCcYA3BCn6oBuXJQuLJ2IV+/IYKyqUWIwV8o9YBi/Mma6j1UFd0r6woAYgUq+4zihxSo68uKx8enJw6dPdHV1repZAWUAxDwPgNLaGC01WEW50i6r0I17kdHK6AhaWraXiAlLSBMtcZp2dz9mtIo0BTK0WaUx7VS6BNXHPdcGU64jl8ige02nTOD8xeDo0WNd7XUrl7bVOSLmuZVKyTAwYTFmcWYxzjgZbcokQi6gfGgwhchm3DKCGdKSK4GQMZAFgoEliBsYQN0nud8D8+JIG4CQMuUl58PiRyeOvvzGr37w/POWY1s2AxBprbWWUgJULBbT0tMwTiruh4ElpS0kGAVRyC1bC1iQFRP1ta0+f/k8s21C5dtb+td000ze9pm0ExaYKc3nixfHhGTnRtTf739penLiT77/7YYtKaqoShhpEvFUnDOUNEo+mIHHhZRJLaFIy4RgCirIG2iyLCFkKOyIAK4AMGWgDTEO8PvnGdgdVnhdVbohi5iwZeDwMnSmOD8/PxfkS99YucazYwaaQwQq8H3fdV1pWUwbXaik6uvnjF+uVJpjScb4RCE7Pj3h64hLK11ff/HiWHNb69TU5eXLlztkp5STz4bkNilblEwhCCou9xpSyfI89r/w1umzg4/v2fXo1g2NKTSn4UmoEOUIRz/xPzp+enh4eM/ObY9vXSoE3hkYCxTvau9AVFySFl1dMc6QDXHs5HQuV2iqY/19HZ6IGBnAAnEOw+gmSn/wK1LizA9V0ksWTWX40oUD7/9LMZf/N3/yfKSj9z94O5WuTyQSAwMDExMTO3bsSKfTFy5caGtqSZnCP/36tZmZmWef+k7kB4OjwwOnBi9nZrgtl7S1nDpzsqmpITM/973vPfPk7t1dnuvGleFFA8ahI/DybCU7Zn7+8qnfvH1k796H5ufK/+OvftTeWvfDH+xrbnAmJvDSL9985cDBbMmXkvet+MbweHjp8uTf7P/ny9PzTQ0Nc5Pn/+u///4fP7tzfE6/+tuD//zywUoh/9Q3+1cv+1cQADNUdTc3Y/ye4B6Yl2RDfYnCofGRF1/6yZlzQ/ueeoq58kf/+OLhoZOP7Np55MiRc+fOtre3p1d1Tw4eOnHq5GM7Hjv0s48OHzu667Gdh8bODJ89197ZufHRh8MPj2Zy8+8eHuCOgShfxuzRudOZgdnutjrbEoLbLIIVmLVdW9LxZR/8+uiHx8+6qYZPRsZL+dm56ZznJfJl59xo9m//508ujE+tWL1yS3vLicEjRtOl2dI/vPLmmdEJDTtXzqSchEylRi5H/+uF3772xnvlSmVVb8uqletsKUEaMAuu+H7hHpCuomiukj80eHQiO7N37xO7v/n4oVPH/2XwyKYd289dHs+Ghb7Nazdt2pQPK2cnRnvXrTp8/mTe+P3rv7Frz+7fvvEGI/Q4olzM7/nWbsuxDw8e2bZr66/fefUP//QPZFIePXP4+KVjEZVhKM6cZfUdOvTq8uroqfPFqCSc+I5dOyvzs6PnRh55ZMeFS4UX9v9MOnX/7b//u3Ra/NVf/11nZ+eqvhWtbc6KvqVNvX3tXSsHPj6+eV3fhke6X9z/8smTY/ue/G5rU6K3s2771nZbQkeWgFlYWNWw0sMozGSzc4V899Kep7+1V2vzxuH3L+uyO3J2/TfWEtMr+vq4EMePDM5mM8mG+v61a86eOr1n83Y9X8jlcs2NTWuX9rW3tJaj4PzI8N6HN4+PjcUrZl1zz6kzJ8c/Hjk5PZ43hUSctzc2LnFayr4aOzXKbc+4s8//4M94qTR6bvKRHVs81zlwcEDa6f/ww+ekjb/50c9m5mae+aMnOjqdsXPnVnQldbz19PmRZIw2ben+9Tvjr//u0J8/99y+PeuXtqIwj4np/Onp/Mq+TgIEmYWAtiajFwKYtAgoF0sXhkd+9n9/PJmZOT49WtH+tnWbg0Jp/OzoxXMX0vX105OTjLGOdGtSeOePn/EygSGavTTZXt/CQjM+/MnQJ2dX9/e3JOtf/enPh4aHMiMT27ZuEznMXpiGLAY9qVQq0ZBo27r+8SkZ/+XLf6skf+M3r1ml8NGtW2cyk8eOvT1+Kd+Ubh0aOvXqq68lmjtiTnzo1NDQ4Af9ffVbt2+9lKPTxz6+OD6Zy0xnCwVjWCrpOBYuDpvf/eb16fnJZ77/9JWdEKrG7rWm9IU0nuEgIeqbmzf3rb14+pO5THbntu372r87OTmxc+uOQx98MGzsvr6Vj25/ZG4uq4xZs2bN+4c+bLaSSzt6nnrqqf3/8ONzQ8P7x17s7ujctXPnur51lXJ57bINVGK7v7Vrw8aNEfhIdLkUz3X2Jbf0r3mobXc4W/eLV97LhV4lM5+5dIrCyvTE5K5Htz773DMzMzM///k/vfabU9/742f9MHHpH1/6+N3Dz/7p3m89samt05t675KtopRkHS2J//QXz7/wwv/7P/tf/PH/1q2xxKNbNnx33zPLelsAnyEEBwh0qyTwXWcu7zRkXIDmIM9WIM55Npu1JE8mkzbsECERhWGYzWQ62zsZYMEqqTIR5edzQRC0t7cTUSaTyWQzgotUKlVf38AY41wwY8qVSiqV8rhzYPTg/iM/vlgZ7etr39n/ZE/02Hu/Gt//0wN/+Zf/Je0hNzNRKsz1drf19zW2tKCYx9DpC7Z0e3tbL47i9dfe2bR5Xf/adEc3ij4qFZwfzliO3dOdjCcwPOy//MvXuDG7Nj20ZmV3QyPcJEqVIocCwIjfknRzt6zfLenEIGNuxfcFF0KImHRyQSEMtXRsY4yUUpGxhIgiFanIcRxmyGVCGEgpgyCodhIEgYy5msEIZog4QS+sp2Z55qenfjKRm9i+7OGVzY+MHpN//3e/aG5t+Y9/8Yc9reAGnOBIOALCQEcwCoyBDBhgCZTKkDaYVIAJFQnhCAm/QvEU0xog6BBxF4U8bAeFcsFx5A2r/xuMzF2Tfrc2nRHIj+LCjqKolCtYdUnmR8IQKOIWD0sVYVtkwI0RBg4XmdkZYzlx26n4AYDqo+KWXSn7ZItywedCxGOxfKHoOI6mKBmLdThNjY31W1q2WpWmtwdPzM5kn9j35MDpofaGlc1x5ocB16xSDCTjUlg2GAhg0MpEkXEtMorIGMZYKub4fl4r5kmpKuRXQs65MeAUkw7zg8C2bYBAHNV8V63lXhZnskhppTQDEl7MFU6oA6a1ZTHJrJIKGee2IxURZ2QClfDiICJHBr5vCaFhGIFbnENoQ0kvboymSLtCck11iYRB9HTfExKW1rIckcpN9fQ0et1Ljpx4d8N8k23FOSFQyrKE0aQiZVnCcWSpXCbSsZhXrlQYFxZ3/SiCgrakMRQAnJjlSAAcUAhgwK3qzuq12kdGuKkvvfvNqDsk3bCbZBAB5PN5IuM4juu4kVIx2wHn2g85YxwMSkvGubR8308mkhbn5cDXShkNYVkUhCr0GWOu50nHjaJIB2EY+Z7wHMdRmjRFe3Zu6tu2ebCSvVwqZUtBVzrhSpvpQDBwAa4NoCq+D5BtW8JiIC7tmBDCcNswZUCGaVYtpwEWOK2mJDlQTTFWDzfdx62+OzcvN61I9nXkuq6QMtQqFouVS0VSWloWACIyWgshYCjmuCoMNWMW41xYSikYI4UVc1xhWSqKACaF5Ujb4jzQxGARlRlV4omwPu4dO3jEJ+Xa6Zh0LKAUknBtmyshYHREXHEuQaJSDC1mO1JwC0IgUiAAC7loqh5oqq4/6SrFBkyB+wBg7PtUmnGHjpRukYIzRDHHVUrlc8WD7xwsFsu9vb2bN2+2OOdcGKMBlCqViYmJgaNHt23d2tXVFYu7UaS0VjHPhYXpi9MfHz584viJ7p7u7Q9v7+zuUQaWw7Tyi6X83HxlImDn4HmxuiXF0sTgiXJpfm3/iv6Vy5MJaXEC12AM3PLzwexM7uWXX78wPt7bu/QPvvN0c2sTkVakGeMAiBZkfkXXFgAwA6bAQgDsFqQ/sITXrXYgVRAK1/PD6K3fvdXRtjz0p6KKdelC1nXdVCqVycwND59LpFJvvvlmU3PzG796d/v27V1dHdK2gyDIMd+27YvjMxMXZ9as3gBgdjY/PzfU3tkJzhgM4HW0tDQz9CqUSubA+++t7O4ZzefHhsYbYumcY8fjnuNKTaZUnm9sSM/np1auXtPa2SU4LxR9aZfHxsfnsvPLly+3bTsej9u2sB0EqgKmAA2AE4E4mA1cVwOzmHt9Z5QtZu/eHt71bKdcqcTjsemp7IG3PpqfK5I2ZKhYKubz+aampvXr1/evXfvhhx8ePnzYcZzZ2dnm5mYhuFJRc2Pj5i0bV/atfPfgO52dnVNTU6dPn1ZRpBZl+1w3lslkV61c/eSTT54aPD0wMDA6MrpixYpcLmfIGKOIaEl7W6FYfO6559rb6qZmC0NDQ0eOHMlk5mKxOIBEIlkoFJqbm8cujO3evXvtutWpBnlF7IuqOD6F60h/4KndTyFSyrKEUnpmZqauLrVh/aapy5NBEJTL5SgK4/FEc3OjsFgs5nABx5GPPfaI4zjaKMF5Z0dbU1NTEJZmZqekFBs2rO/q6hgaOqOJ2MKOgufFtOppa2+PJWRzS3LvE4+F4UNEVCqXVKSCIIiiqBz4S9ob6+q9INTlclHa1ubNG8uVsuN401PTjLNUKpZON12euJRuqGtsTEVUubckfC7usdJtS6oosm17ZGS8uanNseOOhLAAAQqhDSwbpRIxxl559dXdu3a3tidgEIWQDqAAARWiUinbtq2Uite5OgBbEAbnAIPRMBqWBAikiUkGBW0MrvhqEGeW4GGktDJe3I4iCAuCIwwhJfL5wHWdUskfGxtb1rvM9azI+GCKrjjWL0Pp95h0TtW65eogLTJXN4g5Y3xxbUT1mqj6owAwDsZYdYsb1xwdFnqrXi869k+aFlmeRc2utddUvTe/+j674o6qvlQD0FCLt3wBVEPJWwUutGhFemeHyu59CQYREWnGGKAIBGgQX6yPTx2ZuBIMMEMGVwNnxtlVzdF1ja/zb4sDCaJooX9x7QPX8rM1VGh3z0m/Ihkifs3PXy+HT8/62jbNtX+n8FnfYLom1ZvKceFJmOvvpW+pXc6+5CKv+1dstLjy5HOndAf/vcLgdiqCrjvQVX25kfqvYFndjfmAhWIjg5tZvVu351+w/c37vw43Wd3cmDVc1HzR27eMx++6NqNGyuo+G59J3I3fj5o/6FXr4/u9xNekPwDcR/OyuD70dqrF77w9wGrepCzGfR/rrfKR96z9F2teE7gHSl8cP9x0Z+Ou219zlfwrpehb4fdhDl853GObfmPU/NnW+Yu3/3SA+NWy5lV89Ub8e4B7oPTFru92oo4v3n5RKvErqOsb8fswh68cHkAa4Iuc8ARuL9WxOKq50e7XGr5W+gPA16Q/AHxN+gPAPbDpX9RGf2HcRsRS+3Z8Mb5W+gPA/wcd8/S1r4hJWAAAAABJRU5ErkJggg==';
+const CRT_SIG_PREPARED_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAL8AAAAvCAYAAACyjBtFAAAdeElEQVR4nO2daVhT19bHd5KTGZJAmJExpMwJCGWGIkUBFSe0KDiAda4d3tbW9trh1g6ORR+nVqlW1LZeRQVFIBqMMgTQMEcGwyCBEEASSCAh83k/XO2j1pFB7Pvyex4+wFl7rf8+WdnnnHX23iDACwLD8CO/IxAIAMMwQCAQjxzv6ekBcrncXS6XkzQaDWp4eNgIcd8IhmEYiUQa8Hi8ikwmy3A43KCJicldMpn8Nz8Px5lkkvFgVJkFwzAoLCz0FYlEdIFA4CoUCu0UCoWRTqdDGwwGBAAANjY2HoQgSAcAADqdDq3RaNAajQajUqkwWq0WbWlpKbG0tOzx8PCo8fHxYU2dOvXemPRskkmew0snP4/HM+PxeLHV1dVvDgwMmCqVShKBQFCQSCSpubl5t4ODQ7udnV0blUptJxAI/Z6enkOPj96NjY3GfX19NgMDAxa1tbWhjY2NHi0tLXQUCqV1dHRsZzKZFYGBgXlhYWFNY9bTSSZ5jBdO/qNHj84pKiqaKRaLHTEYjMbW1rbdx8fnFp1O55uYmHSMZsTm8/mYnp4en7q6uqC6ujpvGIbhiIgITkpKyp8j9TnJJM/jucn/559/BmZmZn4gEomcbW1t25lM5s2QkJD86Ojo+vEQ1NjYaDM8PEw0MzMT2NnZjUeISSYBADwj+blcrmlWVtbaoqKi2SYmJpKoqKiLfn5+x6dNm6Z7lQIneTK//PJLbF9fn5eHh0erv7//+QcDxZMKBA8XJiZ5DiwWy2Lp0qXpvr6+tWvWrDlw48aNySH4NWPevHlHHR0dG997770DfD6f+SxbGIb/9jMJANDjf2CxWHbp6ek/1tTUhM6YMeP8wYMHNx05cmQitE3yFMrLy6k7duzAotFoeHBwEK/X61UPH+/o6AAIBALI5XK6Wq0mVlVVQSqVCqPT6dA6nQ4yGAxINpsNAAAwAEAPwzAMQZDKyMio19/fv3UkV4nKykqH9vZ2V4lEYqrRaJAIBGIYi8Uqzc3N+fHx8aKx6fnY8kgvr169av/rr79+z+PxImNjY08fPHjws4kSNsnTKSsro2dkZGy4du1anLW1tTIuLi7XxsamZWhoyHRwcJCi0+kIWq0WL5FIaDqdjoBCodQajYas1+uxeDy+D4vFDqFQKDUWi5Xp9XpYq9Vih4aGKHq9Xk8gEHppNFptYGDgDX9/f/7zvggXL16MKigoiJdKpdYAAEAkEiUkEkmiVqvRIpGIJpVKbd98883LO3bs+PGVnJyX4K+Rv6amxuLgwYOfNTQ0BIWGhrLj4+O3Hzx4cCK1TfIUhoeHLRUKhZlMJnMdHBwExsbGSFNT0z4cDqcyNjZWAgAweDxeYWVldQePx8vQaLQShUIZ0Gj0MIVC6cVisUMGgwEBwzCMwWAUSCRSK5VKpzQ1NfkLBILwwsLCNTk5OS2LFy/+AQDw25M0VFZW2uTl5S1LS0tbh0QiDZ6enrl+fn75zs7ONyMiIu5dvXqVnJWV9VVpaekiFAoFZWdnX5k7dy7v1Z6pZ/NX8nM4nLklJSULjY2Nu2NjY9NjY2OlEylskqdDJBLVBAJBj8FgAI1Ga509e/YfDAajhEwm91IoFIGNjc1IXf9ZUFAQ8MMPPxRyuVyavb39yrt37+Y7OjqKHzbKy8sL27dv39d1dXXTHR0deYsWLfp68eLFeQ/bQBCkHxgYcIIgCLi7u5ebm5vfHqmo8QIC4L+j/oEDB4JgGIYYDEZRUlJS6UQLm+TpUCgUibm5eb+JiYnczMysOyAg4Iqvr2/1aP3y+XxMXl7eTK1Wiw0ICAD+/v7ZDg4OjyR+fn5++G+//Xa4urraPTw8/MaqVauWBgUFdT7u6/z583uKi4sX+Pr68hITE38KCQkZHq2+sQYJAAA6nY40NDRkhsFgdGZmZr0TLWqSZ4NAIDRIJNKARCJ1AABIp9NhRuuTz+djsrOzd549e/YbCIJAcnLyR2vWrNn98D0/j8ezv3Tp0hY+n+/OYDDaVq5cue5JiZ+WlvZpSUnJKhsbG7Bo0aJtoaGh7aPVNx5AAABgMBhQer0eQqFQMBqN1k60qNedh0uFE1E/NxgMsF6vR+n1eqRWq0Xr9XrkaPzV1taaZGRkHGaz2YtsbW1BampqakJCwvHH7aqrq+eXlpbGmJubg4SEhK9CQkIaH7fZu3fvpxcuXNhJJBLBnDlzvk5OTj4/Gm3jCQQAAHq93gDDMIREIpEGg2HUo8j/VR4kfX9/P5DJZFYKhQJTVlZmpNFoAAKBUFlZWYnodLp6vHUQCAQRAoGAkUikHgCAgCBIM1JfeXl5Yd9//31WVVUVNTw8vDclJSUpPDy84HG7srIy+t69ezcrlUoQFRWV6efnl/m4zbfffpt24sSJ/8HhcGDZsmXvr1+//sBIdb0KIAAAMDIyGsTj8SqVSmUikUisJ1rU60h7e7tJbm6uf3V1tY9AIHDr7+831Wg0KPDfmdoIvV4PGQwG5OzZs4ednZ2bAwMDOcnJybnjoUUqlRIR90Gj0Xq1Wo19WR/Xrl0LvHLlysbt27cvRaFQYN26dfvi4uIOeHh4CJ5kX1VVNZ/P51vT6XRtUFDQ+Ye/5B0dHeDgwYMnT58+vZRGow0tW7YsJTEx8dxo+vgqgAAAwMvLq3v37t3XKyoq5vD5/Jjff/89Ojk5mT3R4saaqqoqSkdHx1SRSETr6+uz0Gq1EBqNNlAoFLm1tbXY29u7xNXVVfTwdIDbt2+b5uXlrdiwYcNbra2tLhYWFr1hYWFF0dHReZaWlrchCGqLjIxU1dXVmXR0dHjX1dUFFBcXR168eDEpKSmpKDk5efusWbOqx7IfKBQKgUQidXq9HgcAgCAIeuFbVR6PZ3369Ol9n3766UI8Hg+mTZv2R3x8/N6AgIBbn3zyyRPbcDgc6MyZM/EGgwG4ubldptPpj1wZDhw4cDY7O3uhi4uLau3atcvi4+OzRtXBV8Rfpc6IiIhMsVjskpubu+H48eP7Lly4kDJ//vybI3Wck5NjIpPJnLu6uqao1WqMUqk0Hh4eJuh0OgiFQgEIggAajYaoVOoAiUQadnR0bJoxY8bf6sCZmZkzBQJBWHt7O10ul5tqtVosDMM6JBKpIRAIg0gkUkcgEAacnZ3rfXx82FFRUX+V1Nra2nAFBQWJTU1NzLa2NocvvviCcL/erSIQCAoCgTCs1WoxEonETC6XU/F4/Lqvvvqq4tatW8d5PN5gTk7O6g0bNkSqVCqUs7Oz4KOPPvpx7dq1f9y4ceNJXe4HABQCAAp5PF7O3r17vy8vL49Co9Ewm83+Jjo6+s5Iz+XjeHl5De3Zs0em1+sJzc3NTLFYTAMAPLeGnpGRsfZf//rXL/39/SAiIuJKTEzMvtjY2MvffffdM9uRyWSL/v5+OzweDywsLJqYTGYvAADcunXL9fjx4ydyc3MDXF1dNevWrZsXFxfHGptejj+PPK21tLSQT5069WlWVtYWEonUFR4e/vv333//3Le8586dmyoQCPzEYvGUzs5Oe6VSaYTD4RQYDEZJoVDuAQD0KBRK82BRCwKBQAEA0DAM44aGhswVCgVVqVRS1Wo1nkql9jAYjCoIgvR8Pj+4ubnZn0qlih0dHZucnZ0bqFRqFwKB0MIwDOt0OrxEIrEWCARvdnd3MwEARjY2Nk1vvPFGkUQisWlra/Pu6+sjm5iYNLq5uZW6u7tzbW1t+WFhYcKH9VdXV9vW19dPu3bt2uza2togDAYjR6FQw4ODg0aenp4Vs2fPPpGYmPhSV8JTp06tOHny5HttbW2uK1as2L1ly5ZnZ9hLcubMmaS0tLTDcrnc6IMPPvh83bp1O55mW1lZaXPx4sVvLl++vIZMJoOFCxf+KyYmZo+Tk5PqaW0eprCwkLF169YarVYLVq9e/W5gYODvXC73vdOnT//U2dkJoqOjOUuWLHk/ICBg1LV8Dodj1tDQEFtZWfmWUCh0jI2NvRAREZHu7+8/5oWYR+b20Gg0GQDgy6ysrKL8/Pz1169fXx8fHx+ZkJCwOyUl5czDtmw22/LGjRvLamtr/Q8fPkykUCgSZ2dnQWRkZKGpqWmXjY1NxbRp0/peRASHw4GQSCS9qakprKSkZM7Zs2c/7u/vN9br9SApKenkjBkzdjw8oj8ODMOgvLx87unTp/84f/68X1ZWlp+xsTEIDg5WLV++/GMGg5Hj7e3d8bT2Pj4+IgDAKRaLJenu7maw2WxvU1NT1YoVK9ISEhJ+8Pf3V75IPx7Gzc2NY29vP+vOnTv+ra2tni/b/nkYGRn1EYlExcDAgJFOp0M9ze7cuXML09LSvqqvr2c4OTl1r169el1sbGz2S8aSQRCklkql2IsXL6ZduHDh8L179yAymQw+/vjjT1JSUtJepupVWVlpIxAI3hKLxfadnZ1T+vv7zaVSqZler4f27NmD0Gq1aDKZ3Ovr68tzcXG5NR6JD8ATJrYBAMC8efNYAoGgNDc3d01FRcX08+fPb37vvfdivLy8ruJwOEVTU1PwoUOHvCAIUtHp9Homk3l92bJl10cq4v406QYAQENGRkZvQ0ODb3t7uzGFQgEymczYwsLimXVimUwGurq63uzo6CBoNBpgMBjA4OAgIJFI7XQ6vfRZif8AGIbBkSNHaEKh8A2dTgdMTEyEU6ZMaRpJ4gMAgL+/v3Djxo1qAABCLBa7FBUVOYeHh7eOxNdT9CL1ej1Gq9UCFAr1txdINTU1xOLi4vf27NmzA4ZhsGDBgiPx8fFpTCZzRKvjsFisvre3F/T19ZFpNBqIjY09PXv27C0MBqM1NTX1EdvS0lLHe/fuBQwPD+MHBgYsBwcHqRKJxHxwcJCsUqlIaWlpZK1WiwMA6M3MzJqdnZ2bQkND2SQSqYdEIomNjY37zMzMxONdOXti8gMAAJ1OlwMAdgMAdm/fvv3Lq1evrszOzl6pUCiAwWAAnp6eVatWrfp65cqVOWMpCIfD9SMQCNhgMIChoSFQXFw8m8lkpgIA9j+tzZUrV9afOnVqS29vL1i8eDEwMTGpys7O9q2srHT19vYOBwBUPy/uhQsXgnNzc+NFIhFKp9MBmUwGCYXCEc8TAAAAOzu7ZiKRqJXJZDZisXgqAGDMkl+lUuFVKhUZhUIBcP9l5QMaGxuNz5w5s53FYm3AYDAgISFha0xMzE/3P9OXoqGhgXr9+vWlIpGIIJfLgZGREbCysgIQBOmLi4vX79y5k6RUKi0UCgVlaGiIrFAojI4cOQKwWOwgAoHQotHoQRQKpSYSif329vZtZDK5h0Kh9FKp1C5TU9M7U6dOnbAXYE9N/gdwuVyX//znPx59fX1OVCpV7uvrW4lAINQGgwFRU1Mz/fjx47C1tfWtmJiYMXkznJiYWPjuu+8WNjc3J0kkEtDQ0ABxOJzkgoKCkrfffrvySW06Ojps+Xw+gGEYkMlkoYWFRQkAwLe9vR10dHS4dHR0gGetCisvL6fu379/RW5u7ls6nU6HQqEMBAJBdn+S2Ijx8fG5yuPxpgsEgqCamppQAMDfauMj5X6lE2i1WqDVah/5HFks1id5eXkb5HI5eP/995/5PPA0WCxWXHNzs//+/fvn19bW+t69exdgMBhgbm4OAABAJBLNRKPRQxAEybBYbJ+xsfGQqalpO5VKbTUyMuojEAgSIyOjLhwO106hUKReXl5DY9T1MeOpyV9UVOTMZrM3f/vtt4vRaPRwbGzs0bCwsKOzZ88uLS0txTc3N0+rqKiYfvny5VQIghZv2rSpnUaj8V1cXLjTp08XPs3vi5CamrqORCJJ2Wz2yv7+foJSqcSp1WrK0+yZTCYrLi4uuLa2Nqq6utoehuGNQ0NDwMfHp4lGo1VgMM9+b3fv3j1fjUaDMjY2lhKJxAEnJ6f6qKgobkRExNnR9CMmJob7+eefV1RUVITW1taGjMbX4xCJxD4qldrZ29trr1ar8Q8f6+/vt5VIJACPxwMikfhCgxIMw6CkpCS8paWFWV1dPXPnzp1xnZ2d4IEfg8EAUCgUmDp1Kpg/f/52CwuLGgwGIwMAKE1NTYUODg5t/7TVYn9Ty+fzMVwud1Vubu5mkUhk7+bmdjMuLm5vUlLSExeT5+TkuN+5cyeosbHRe2BggIpGo9UWFhZCb2/vstTUVPZoTsi5c+dCW1tbQ+zt7RsTExMvPctWIBCY8/n8iPr6+iilUmlsZWXFt7OzE/j5+V2YMmXKM6chtLe3m1RXV/u0trZOgSBI88Ybb9yOiYnhj1j4Q2RkZKw4duzYlnv37tktXLhwT1BQ0LczZ84c9b1sW1sb5aeffvqNy+XOCwoKytuwYcM7D0bXa9euvXXq1Kk9VVVVvq6urp0MBiPTw8OjxMjISAIAUOHx+EG9Xo+Uy+VUiURCk8lkVl1dXR69vb1uarXaFIIgPQRBKgAAViqV0oaGhsCdO3eAUqkEs2bNAsnJyT+4ubl9+bzz+rrziHIul+t97ty5LWVlZYkkEkkWGRl5YPPmzV++qLP8/HzrioqKWbdv3/aRy+UmWCx22Nvbu5LJZLLmz5/fMvbyn8yDaQivywdz9OjR1ZcuXUoZGBgg2dnZ3TQ1NeVbWFjUu7m5SRMSEm6NxGdbWxsuPT09LT8/fz2DwSj65JNPFnl7e/c8OF5WVsaorq6eweFwPkIgEAgIghQYDEaKRqP7EQiE5v7cIBz479UfjcfjFTY2Ns0eHh5FHh4eha6uriIAAKioqGC0tLQE5eXl/cxms5EoFAq4uLgAT0/PYQ8PjwsODg5F1tbW1SQS6a6Tk1P32JyxV8Nf2cFisaZnZGT8XF9fT/Py8qpdsGDB1wsWLHipktjDpKenR1ZXV4d1dnbSYBiGzMzMxG5ubuWfffbZa//aezzg8Xj2ZWVl8UKh0LK/vx9BpVJbmEzmnSVLlnBH6vOXX355/+TJk7uMjIykmzZtWjB9+vSyJ9lVVFS4dHZ2esjlcqpGo8ECAAAOh1MQCIRBCoXSZ25u3uzl5fXMxM3Ly1v03XffnWltbQVubm7Azs4OqFQqgEKhAIlEGjI3N+fb2NiUuLm55b799tvXRtqnVwkCAACKi4uDjhw58nNFRYVPaGho8Zo1a1L8/f3HbKQ+duxYVHV1dWBTUxMThUIZXF1dKxgMRmFqauqIRr1J/gubzX7z0KFD6TU1Ncx33nln37Zt2z4cr1i3b992+eabbwR1dXVg5syZncuWLUsxNzcvKC8v/6C5uTm0ra0tXCgUWiMQCODt7Z0XHBx8bN68eWP2gD8udHd3g88///yoi4sLHB8fr2CxWFHjGS8tLW3u4sWLD8TExGQnJycf3L9//7zxjPd/GRiGwa5duza7u7vDUVFR/bm5uaHjGW/r1q0n/fz84GXLlsFlZWUzHz/O5XJDdu7c+cusWbPg4OBg+N133y1nsVhu46lpVJSWlobOmjVLY2VlBW/cuPFyY2PjqGrbL8qpU6feXLVq1e7AwMBbc+fOzfz6668/4XK5+Oe3nORhOByOf0xMjJBOp8O7du3aPJ6x/vzzz3enTZsGR0dHw8eOHfv+aVugcLlc7w8//JDt4+MDz5gxA963b9+TZ8xNNCdPnlwbHh4Oe3l5wdu3b9/V1dX1SuPn5uaSPv74460+Pj7NwcHBlVu3bv38lQr4h1NfX2/9wQcfnHB2doaXLl1aUFpa6jhesW7fvu2yatUqoYeHB5ySkjJUV1f3zP2cjh49ui4gIAAOCwuDDxw48PF46Roxv/7664chISFwaGgofOLEiXcnSgeLxbJISUk5TqPRBuLi4gpOnz4dNFFa/mlkZ2dPj46Ovufu7g5v3779X+O5KdXhw4e3hIeHw35+fvDevXu3P8/+6NGjq+l0OhwZGQlnZmbGjJuwkZCenv5BcHAwHBYWBp84cWL1ROvZtm3buoiIiFIGg9G2Y8eOjROt55/CoUOHUj09PeHIyEhlRkbGwvGK09HRAb766qtsd3d3eN68eXBhYeFznzPWrl2bY2trC2/cuPGP8dI1EpB6vR66P7ce3N9Tf0L54osvflm/fv1H1tbWTYcOHdr25Zdf/ruqqooy0bped3x8fE6HhIScuXv3Lv7SpUubb9y44T0ecezs7EBoaOgxBoMB7t69C3Jzcz9raWkhP6tNeHj4H3Q6XScSidxPnjw5Zzx0jQQkDocbRiKRYGBgAPT09Dj29k785g1LliwpX7FixTZ7e/uG3NzcNRwOJ/X5rf5/ExISMhwdHZ1uZWUFBAKBf2lp6dzxuv0JCAjIDggIODAwMAA4HM6c5ubm8GfZUyiUu1gsdkCtVuPGRdAIQTIYjFsUCsUgkUhAd3e3S09Pz2uxKW1SUtINDw+PWyqVilJZWRnNZrODJ1rT605iYiI7JCTkoFarBeXl5cs4HE7geMQxNTUFDAYj383NDbS1tYHr168nPeuLptFokAAAWKvVYrRa7WuzQQLS19eXFxISss3U1BTcvHlzEZfLnT3Roh5gZmYmNxgMyL6+PgupVGo10Xr+Cbi4uFSg0WjQ09PzhlgsdhqvOAwG4/L8+fM30Wg0cOXKlSU//vjjXg6H88SJkjweL6m9vd0cj8dLzczMGsZL08uCRCAQYO7cuSfnzZu3W6FQgJMnTx5KT09PnehtrLlcrrdQKKTpdDqdvb19o4ODw2u33d3rRn5+PvPq1av/o9VqgZeX1zlXV9cRT514HpaWliAmJuaP5cuXf4jH40FmZuaH586dy75w4ULcQ3qsN23a9Ht+fv56EokEoqOjf50zZ85r8zn+9YDb2NjoxGKxFl26dOnfw8PDcGho6PHFixfvfNWLDWAYBrdv32YeO3ZsY2Zm5qrg4OCcd95551hCQsKFV6njn8Tly5f9b968GV9eXr5crVZbhIaG/hwXF/dzaGjouE8mhGEYnD17dn5BQcECoVAYgsVilRQKRYzFYlUDAwMOcrnc1t7evig6Ojpt0aJFReOt52V4pLojlUrB5cuXk/Py8ta1trb6OTk5lcfExJyYOnXqDQaDMWarkJ4EDMOgo6MDFBUVrb927VpsTU1NhKura0lMTEzm8uXLj49n7NHyKndwg2EY1NXVObe2ttJFIpG9QCDwFwqFvjAMo21tbWvfeuuts4sWLRrT1XUvqisrKyvg3r17thKJ5A0AAGRiYtJPp9Oz33777dd/f/4H8Hg8Mzabve7KlStJWq0W6+PjwwoLC8uj0Wj5Y72YuKWlxV4sFtMEAoFvXV3d1KamJk8IgoYDAgKuh4eHsyIiIp64T8jrBIfDibxz544rBEEGS0vLLhMTk14jIyMxk8n82z6WL0pXVxeQy+U2MAwbSSQSkkQiMevr67Po7u627erqcpZKpRYajQZLJpOlNBqtzs/PryA2NnbEW838f+SZw1RxcbFNfn7+utbWVvrg4CDOwcGh2dvb+6azs3P5aFZr8Xg8ck9PD1MikTg0NDT4C4VCD4lEYkmlUkVTp04tCwwMLAgNDS1+XebjP4+cnJzwoqKi2K6uLhscDqcmEomDaDRaB8MwgkgkynE4nNrY2FhGJpN7iUTiEAaD0aJQKBiBQCAMBgNar9dDw8PDOI1Gg9dqtRiVSkVQKBRGw8PDRmKx2AqBQMA6nQ6l0WiwEATpLS0tO5ycnOrt7OzuzJgxo3qi+/9P5YWza9euXUmNjY0BPT09tgAAhKWlZeeUKVPu2tnZCdBotBqPxyswGMwQDocbNhgMsEajwep0Okin02GVSqWxRqOhqFQqG4lEYtnd3W0tk8nIer0eTSAQVM7Ozu2+vr5lXl5eJS4uLhP/omGE3Lx5004sFrt1dnba9vT0WMrlcmOlUmkMAEDCMPzgB4FAIB7cJ8EGgwHS6/WQXq9HwTCMwGAwOiwWq0Kj0VokEmmwtbUVmpubi21tbZttbW1bPT09J/9vwhgxoqH12LFjU0Uike/AwICtSqUiwDAM6XQ6JAAAIJFIAMMwwmAwoAwGA4RGozVIJBKg0WgYg8HoMRjMsImJSS+NRmuys7Nr9Pf3H9V6338ifD4fo1KpIEtLS6VCoTAeGhpCkslkWCaT6Ua6Vcokk0wyySSTTDLJJJM8hf8FQBYnuy9x4acAAAAASUVORK5CYII=';
+const CRT_SIG_CHECKED_SRC = 'data:image/png;base64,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';
+const CRT_FB_ICON_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAAA4CAYAAABZjWCTAAAA2UlEQVR4nO3YMQ7CMAxG4R/onRiQuAUSKyfryjUYOFeZuhXFCTixq/fNkfBT2jRCAgBgvw7WhZf7vHgOUuP9fJjmPloWRQqT7PMU46KFrSxzmXYuK+KymkYPIJVPv9b3fvjOWY/1FkPjPMOkgXHeYVKAx9LTkLgeuyYFOS1X/74N8Vj24HGHDRPngbisdh3n/imwftO+rTvf5td00rXlt8PvXGuYlCDuF8Rl5X6gbN08tg4PbiiViMuKuKyIy4q4rIjLirisinG9/vquZZnLtHPRAqPNAwDACB+1MzA7wPxDBwAAAABJRU5ErkJggg==';
+
+// ── Preview (Step 3) ──
+
+// function crtBuildLineRowsHtml(lines) {
+//   return lines.length
+//     ? lines.map(l => {
+//         const { gross, whtAmt, net } = crtLineFigures(l);
+//         return `
+//         <tr>
+//           <td>${esc(l.position) || '—'}</td>
+//           <td>${esc(l.name) || '—'}</td>
+//           <td>${esc(l.particulars) || '—'}</td>
+//           <td class="crt-amt">${(parseFloat(l.rate) || 0).toFixed(2)}%</td>
+//           <td class="crt-amt">₱ ${fmt(gross)}</td>
+//           <td class="crt-amt">₱ ${fmt(whtAmt)}</td>
+//           <td class="crt-amt">₱ ${fmt(net)}</td>
+//         </tr>
+//       `;
+//       }).join('')
+//     : '<tr><td colspan="7" style="font-style:italic;text-align:center;">No breakdown lines added</td></tr>';
+// }
+
+function crtBuildLineRowsHtml(lines) {
+  return lines.length
+    ? lines.map(l => {
+        const { gross, vatAmt, whtAmt, net } = crtLineFigures(l);
+        return `
+        <tr>
+          <td>${esc(l.position) || '—'}</td>
+          <td>${esc(l.particulars) || '—'}</td>
+          <td class="crt-amt">${(parseFloat(l.rate) || 0).toFixed(2)}%</td>
+          <td class="crt-amt">₱ ${fmt(gross)}</td>
+          <td class="crt-amt">₱ ${fmt(vatAmt)}</td>
+          <td class="crt-amt">₱ ${fmt(whtAmt)}</td>
+          <td class="crt-amt">₱ ${fmt(net)}</td>
+        </tr>
+      `;
+      }).join('')
+    : '<tr><td colspan="7" style="font-style:italic;text-align:center;">No breakdown lines added</td></tr>';
+}
+
+function crtBuildPreviewMarkup(lines, recipientPreview = false) {
+  const releaseDateRaw = document.getElementById('crt-release-date').value;
+  const releaseDateFmt = releaseDateRaw ? formatDate(new Date(releaseDateRaw + 'T00:00:00')) : '—';
+  const smName = document.getElementById('crt-sm-name').value || '';
+  const recipientNames = [...new Set(lines.map(l => String(l.name || '').trim()).filter(Boolean))];
+  const previewName = recipientPreview ? recipientNames.join(', ') : smName;
+  const previewNameLabel = recipientPreview ? "Recipient's Name" : "Sale Agent's Name";
+  const buyer = document.getElementById('crt-buyer').value || '';
+  const projectName = document.getElementById('crt-project-name').value || '';
+  const unitId = document.getElementById('crt-unit-id').value || '';
+  const tsp = crtGetTsp();
+  //const overallRate = parseFloat(document.getElementById('crt-overall-rate').value) || 0;
+
+  // const netReleased = lines.reduce((sum, l) => sum + crtLineFigures(l).net, 0);
+  // const totalRate = lines.reduce((sum, l) => sum + (parseFloat(l.rate) || 0), 0);
+  // const totalGross = lines.reduce((sum, l) => sum + crtLineFigures(l).gross, 0);
+  // const totalWht = lines.reduce((sum, l) => sum + crtLineFigures(l).whtAmt, 0);
+
+  const netReleased = lines.reduce((sum, l) => sum + crtLineFigures(l).net, 0);
+  // Commission Rate total = sum of only the rows in THIS table (the lines
+  // actually printed on this slip), same scope as Gross/WHT/Net below.
+  const totalRate = lines.reduce((sum, l) => sum + (parseFloat(l.rate) || 0), 0);
+  const totalGross = lines.reduce((sum, l) => sum + crtLineFigures(l).gross, 0);
+  const totalWht = lines.reduce((sum, l) => sum + crtLineFigures(l).whtAmt, 0);
+  const totalVat = lines.reduce((sum, l) => sum + crtLineFigures(l).vatAmt, 0);
+
+  const lineRowsHtml = crtBuildLineRowsHtml(lines);
+
+  return `
+    <div class="crt-doc-header">
+      <img class="crt-doc-logo" src="${CRT_LOGO_SRC}" alt="Inner SPARC logo" onerror="this.style.display='none'" />
+      <h2>Inner SPARC Realty Corporation</h2>
+      <p>Main Office: Block 26 Lot 4 Phase 3 Avida Residences Sta. Catalina,<br/>Salawag, Dasmariñas, Cavite 4114</p>
+      <p>63917-853-4875/63999-994-3304/(046)458 0706</p>
+      <p class="crt-doc-services"><img class="crt-doc-fb" src="${CRT_FB_ICON_SRC}" alt="Facebook" />Inner SPARC Realty Services</p>
+    </div>
+
+    <div class="crt-doc-title-row">
+      <h3>Commission Slip</h3>
+      <span>${releaseDateFmt}</span>
+    </div>
+
+    <div class="crt-doc-details-grid">
+      <div class="crt-dd-row"><span class="crt-dd-label">${previewNameLabel}</span><span class="crt-dd-value">${esc(previewName) || '—'}</span></div>
+      <div class="crt-dd-row"><span class="crt-dd-label">Total Contract Price</span><span class="crt-dd-value">₱ ${fmt(tsp)}</span></div>
+      <div class="crt-dd-row"><span class="crt-dd-label">Buyer's Name</span><span class="crt-dd-value">${esc(buyer)}</span></div>
+      <div class="crt-dd-row"><span class="crt-dd-label">Commission Rate</span><span class="crt-dd-value">${totalRate.toFixed(2)}%</span></div>
+      <div class="crt-dd-row"><span class="crt-dd-label">Project's Name</span><span class="crt-dd-value">${esc(projectName)}</span></div>
+      <div class="crt-dd-row"></div>
+      <div class="crt-dd-row"><span class="crt-dd-label">Unit ID</span><span class="crt-dd-value">${esc(unitId)}</span></div>
+      <div class="crt-dd-row"></div>
+    </div>
+
+    <div class="crt-doc-payment-label">In payment of the following commissions:</div>
+
+    <table class="crt-breakdown-table">
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Particulars</th>
+          <th class="crt-amt-col">Commission Rate</th>
+          <th class="crt-amt-col">Gross Commission</th>
+          <th class="crt-amt-col">VAT Share</th>
+          <th class="crt-amt-col">Withholding Tax</th>
+          <th class="crt-amt-col">Net Commission</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${lineRowsHtml}
+        <tr class="crt-row-total">
+          <td>Total</td>
+          <td></td>
+          <td class="crt-amt">${totalRate.toFixed(2)}%</td>
+          <td class="crt-amt">₱ ${fmt(totalGross)}</td>
+          <td class="crt-amt">₱ ${fmt(totalVat)}</td>
+          <td class="crt-amt">₱ ${fmt(totalWht)}</td>
+          <td class="crt-amt">₱ ${fmt(netReleased)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="crt-doc-signatures">
+      <div class="crt-sig-block">
+        <div class="crt-sig-label">Prepared by:</div>
+        <div class="crt-sig-underline-wrap"><img class="crt-sig-img" src="${CRT_SIG_PREPARED_SRC}" alt="Signature" /></div>
+        <div class="crt-sig-name">Sheila Mae F. Fajutagana</div>
+        <div class="crt-sig-role">Accounting Staff</div>
+      </div>
+      <div class="crt-sig-block">
+        <div class="crt-sig-label">Checked by:</div>
+        <div class="crt-sig-underline-wrap"><img class="crt-sig-img" src="${CRT_SIG_CHECKED_SRC}" alt="Signature" /></div>
+        <div class="crt-sig-name">Gabriel V. Libacao Jr.</div>
+        <div class="crt-sig-role">Chief Executive Officer</div>
+      </div>
+    </div>
+
+    <div class="crt-doc-received">
+      <div class="crt-sig-label">Received by:</div>
+      <div class="crt-sig-underline-wrap"></div>
+      <div class="crt-sig-role">Signature over printed Name</div>
+    </div>
+
+    <div class="crt-doc-footer">
+      Thank you for your trust and confidence with our business.<br/>
+      Looking forward for more future business with you.
+    </div>
+  `;
+}
+
+function crtRenderPreview() {
+  const saLines = override ? crtLines.filter(l => l.position === 'SA') : crtLines;
+  const otherLines = crtLines.filter(l => l.position !== 'SA');
+
+  const previewSaEl = document.getElementById('crt-preview-sa');
+  if (previewSaEl) previewSaEl.innerHTML = crtBuildPreviewMarkup(saLines);
+
+  const previewOthersEl = document.getElementById('crt-preview-others');
+  if (previewOthersEl) previewOthersEl.innerHTML = crtBuildPreviewMarkup(otherLines, true);
+}
+
+// ============================================================
+// FULL COMMISSION RELEASE TEMPLATE RESET
+// ============================================================
+
+function crtResetTemplate() {
+
+  crtEditingRowNumber = null;
+  crtUpdateSubmitButtonForEditMode();
+
+  crtLines = [];
+  crtLineIdSeq = 1;
+  crtTotalGrossBase = 0;
+
+  const saleSelect = document.getElementById('crt-sale-select');
+  if (saleSelect) {
+    saleSelect.value = '';
+  }
+
+  const saleSearch = document.getElementById('crt-sale-search');
+  if (saleSearch) {
+    saleSearch.value = '';
+    saleSearch.placeholder = '— Manual entry — (type to search)';
+  }
+
+  const saleYear = document.getElementById('crt-sale-year');
+  if (saleYear) {
+    saleYear.value = String(new Date().getFullYear());
+  }
+
+  if (typeof crtCloseSaleDropdown === 'function') {
+    crtCloseSaleDropdown();
+  }
+
+  window.crtSaleOptionsData = [];
+
+  if (typeof crtRenderSaleDropdownList === 'function') {
+    crtRenderSaleDropdownList([]);
+  }
+
+  if (typeof crtLoadSaleOptionsForYear === 'function') {
+    crtLoadSaleOptionsForYear();
+  }
+
+  const fieldsToClear = [
+      'crt-sm-name',
+      'crt-buyer',
+      'crt-project-name',
+      'crt-unit-id',
+      'crt-tsp',
+      'crt-overall-rate',
+      'crt-developer-select',
+      'crt-total-gross-input'
+  ];
+
+  fieldsToClear.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = '';
+      }
+  });
+
+  const voucherNoEl = document.getElementById('crt-voucher-no');
+  if (voucherNoEl) {
+      voucherNoEl.value = crtGenerateVoucherNo();
+  }
+
+  const releaseDate = document.getElementById('crt-release-date');
+  if (releaseDate) {
+      releaseDate.value = new Date().toISOString().split('T')[0];
+  }
+
+  const vatRate = document.getElementById('crt-vat-rate');
+  if (vatRate) {
+    vatRate.value = '';
+  }
+
+  const whtRate = document.getElementById('crt-wht-rate');
+  if (whtRate) {
+    whtRate.value = '';
+  }
+
+  override = true;
+
+  const modeButtons = document.querySelectorAll('.mode-btn');
+  modeButtons.forEach(button => {
+    button.classList.remove('active');
+  });
+
+  const overrideButton = document.querySelector('.mode-btn[data-mode="override"]');
+  if (overrideButton) {
+    overrideButton.classList.add('active');
+  }
+
+  const previewSections = document.querySelectorAll('.crt-preview-section');
+  previewSections.forEach(section => {
+    section.style.display = '';
+  });
+
+  const previewSa = document.getElementById('crt-preview-sa');
+  if (previewSa) {
+    previewSa.innerHTML = '';
+  }
+
+  const previewOthers = document.getElementById('crt-preview-others');
+  if (previewOthers) {
+    previewOthers.innerHTML = '';
+  }
+
+  const totalRate = document.getElementById('crt-total-rate');
+  if (totalRate) {
+    totalRate.textContent = '0.00%';
+  }
+
+  const totalVat = document.getElementById('crt-total-vat');
+  if (totalVat) {
+    totalVat.textContent = '₱ 0.00';
+  }
+
+  const totalWht = document.getElementById('crt-total-wht');
+  if (totalWht) {
+    totalWht.textContent = '₱ 0.00';
+  }
+
+  const totalNet = document.getElementById('crt-total-net');
+  if (totalNet) {
+    totalNet.textContent = '₱ 0.00';
+  }
+
+  const netReleased = document.getElementById('crt-net-released');
+  if (netReleased) {
+    netReleased.innerHTML = '₱ 0.00';
+  }
+
+  if (typeof crtRenderLines === 'function') {
+    crtRenderLines();
+  }
+
+  if (typeof crtRenderPreview === 'function') {
+    crtRenderPreview();
+  }
+
+  const totalGrossInput = document.getElementById('crt-total-gross-input');
+  if (totalGrossInput) {
+    totalGrossInput.value = '';
+  }
+
+  toast(
+    '✅ Commission Release Template completely reset.',
+    'success'
+  );
+}
+
+function crtResetTemplateData() {
+
+  crtLines = [];
+  crtLineIdSeq = 1;
+  crtTotalGrossBase = 0;
+
+  const saleSelect = document.getElementById('crt-sale-select');
+  if (saleSelect) saleSelect.value = '';
+
+  const saleSearch = document.getElementById('crt-sale-search');
+  if (saleSearch) {
+    saleSearch.value = '';
+    saleSearch.placeholder = '— Manual entry — (type to search)';
+  }
+
+  if (typeof crtCloseSaleDropdown === 'function') crtCloseSaleDropdown();
+
+  window.crtSaleOptionsData = [];
+  if (typeof crtRenderSaleDropdownList === 'function') crtRenderSaleDropdownList([]);
+  if (typeof crtLoadSaleOptionsForYear === 'function') crtLoadSaleOptionsForYear();
+
+  const fieldsToClear = [
+    'crt-sm-name',
+    'crt-buyer',
+    'crt-project-name',
+    'crt-unit-id',
+    'crt-tsp',
+    'crt-overall-rate',
+    'crt-developer-select',
+    'crt-total-gross-input'
+  ];
+  fieldsToClear.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const totalRate = document.getElementById('crt-total-rate');
+  if (totalRate) totalRate.textContent = '0.00%';
+
+  const totalVat = document.getElementById('crt-total-vat');
+  if (totalVat) totalVat.textContent = '₱ 0.00';
+
+  const totalWht = document.getElementById('crt-total-wht');
+  if (totalWht) totalWht.textContent = '₱ 0.00';
+
+  const totalNet = document.getElementById('crt-total-net');
+  if (totalNet) totalNet.textContent = '₱ 0.00';
+
+  const netReleased = document.getElementById('crt-net-released');
+  if (netReleased) netReleased.innerHTML = '₱ 0.00';
+
+  const totalGrossInput = document.getElementById('crt-total-gross-input');
+  if (totalGrossInput) totalGrossInput.value = '';
+
+  if (typeof crtRenderLines === 'function') crtRenderLines();
+  if (typeof crtRenderPreview === 'function') crtRenderPreview();
+}
+
+function crtSubmitRelease() {
+  const voucherNo = document.getElementById('crt-voucher-no').value.trim();
+  const smName = document.getElementById('crt-sm-name').value.trim();
+  const tsp = crtGetTsp();
+  const saleId = document.getElementById('crt-sale-select').value || '';
+
+  if (!smName) { toast('⚠️ Sales Agent\'s Name is required before submitting.', 'error'); return; }
+  if (!tsp) { toast('⚠️ Total Selling Price (TSP) is required before submitting.', 'error'); return; }
+  if (!crtLines.length) { toast('⚠️ Add at least one commission breakdown line before submitting.', 'error'); return; }
+
+  const netReleased = crtLineNetTotal();
+  const isEdit = !!crtEditingRowNumber;
+
+  let confirmMsg = isEdit
+    ? `Save changes to Commission Release ${voucherNo || ''} for ${smName}?\n\nNet Commission Released: ₱${fmt(netReleased)}`
+    : `Submit Commission Release ${voucherNo || ''} for ${smName}?\n\nNet Commission Released: ₱${fmt(netReleased)}`;
+
+  if (!isEdit) {
+    confirmMsg += saleId
+      ? `\n\nThis will log it to Commission Release History as Pending. Milestone progress for Sale ${saleId} only updates once you mark it Released there.`
+      : `\n\n⚠️ No sale is linked (Step 1 "Load from Existing Sale") — this will be logged to Commission Release History only; Milestone progress will NOT be updated.`;
+  }
+
+  if (!confirm(confirmMsg)) return;
+
+  const payload = {
+    voucherNo: voucherNo,
+    releaseDate: document.getElementById('crt-release-date').value || '',
+    expectedReleaseDate: document.getElementById('crt-expected-release-date')?.value || '',
+    saleId: saleId,
+    saleYear: document.getElementById('crt-sale-year').value || '',
+    smName: smName,
+    developer: document.getElementById('crt-developer-select').value || '',
+    buyer: document.getElementById('crt-buyer').value || '',
+    projectName: document.getElementById('crt-project-name').value || '',
+    unitId: document.getElementById('crt-unit-id').value || '',
+    tsp: tsp,
+    overallRate: parseFloat(document.getElementById('crt-overall-rate').value) || 0,
+    lines: crtLines.map(l => {
+      const f = crtLineFigures(l);
+      return {
+        position: l.position, name: l.name || '', particulars: l.particulars,
+        rate: l.rate, gross: f.gross, vat: f.vatAmt, wht: f.whtAmt, net: f.net
+      };
+    }),
+    netReleased: netReleased,
+    override: override
+  };
+
+  showLoading(isEdit ? 'Saving changes...' : 'Submitting commission release...');
+
+  const apiCall = isEdit
+    ? API.updateCommissionReleaseHistoryRow(crtEditingRowNumber, payload)
+    : API.submitCommissionRelease(payload);
+
+  apiCall
+    .then(result => {
+      hideLoading();
+      if (!result.success) { toast('❌ Error: ' + result.error, 'error'); return; }
+
+      toast(isEdit
+        ? '✅ Commission release updated.'
+        : '✅ Commission release logged as Pending — mark it Released to apply it to Milestone.', 'success');
+
+      try { crtResetTemplate(); } catch (resetError) { console.error('crtResetTemplate failed after submit:', resetError); }
+
+      try {
+        if (saleId) {
+          const milestoneYear = document.getElementById('milestone-year');
+          if (milestoneYear && payload.saleYear) milestoneYear.value = payload.saleYear;
+          if (typeof loadMilestoneData === 'function') loadMilestoneData();
+        }
+      } catch (refreshError) { console.warn('Milestone refresh failed:', refreshError); }
+
+      try {
+        if (typeof loadCommissionReleaseHistory === 'function') loadCommissionReleaseHistory();
+      } catch (historyError) { console.warn('Commission Release History refresh failed:', historyError); }
+    })
+    .catch(error => {
+      hideLoading();
+      console.error('crtSubmitRelease error:', error);
+      toast('❌ Failed to ' + (isEdit ? 'save changes' : 'submit commission release') + ': ' + (error.message || error), 'error');
+    });
+}
+
+function crtGeneratePdfBase64(targetId, label) {
+  return new Promise(function (resolve, reject) {
+    const el = document.getElementById(targetId);
+    if (!el) {
+      reject(new Error('Preview element not found: ' + targetId));
+      return;
+    }
+    html2canvas(el, {
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      scale: 2
+    }).then(function (canvas) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      const imgData = canvas.toDataURL('image/jpeg', 1.0);
+      const pdfW = doc.internal.pageSize.getWidth();
+      const pdfH = doc.internal.pageSize.getHeight();
+      const ratio = Math.min((pdfW - 20) / canvas.width, (pdfH - 20) / canvas.height);
+      const imgW = canvas.width * ratio;
+      const imgH = canvas.height * ratio;
+      doc.addImage(imgData, 'JPEG', (pdfW - imgW) / 2, 10, imgW, imgH);
+
+      const voucherNo = document.getElementById('crt-voucher-no').value || 'voucher';
+      const filename = `Commission-Release-${voucherNo}${label ? '-' + label : ''}.pdf`;
+
+      const dataUri = doc.output('datauristring');
+      const base64 = dataUri.split(',')[1];
+
+      resolve({ filename: filename, content: base64 });
+    }).catch(reject);
+  });
+}
+
+function crtExportPDF(targetId, label) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  showLoading('Generating PDF…');
+  html2canvas(el, { useCORS: true, allowTaint: true, backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+    const pdfW = doc.internal.pageSize.getWidth();
+    const pdfH = doc.internal.pageSize.getHeight();
+    const ratio = Math.min((pdfW - 20) / canvas.width, (pdfH - 20) / canvas.height);
+    const imgW = canvas.width * ratio;
+    const imgH = canvas.height * ratio;
+    doc.addImage(imgData, 'JPEG', (pdfW - imgW) / 2, 10, imgW, imgH);
+    const voucherNo = document.getElementById('crt-voucher-no').value || 'voucher';
+    doc.save(`Commission-Release-${voucherNo}${label ? '-' + label : ''}.pdf`);
+    hideLoading();
+    toast('✅ PDF downloaded successfully!', 'success');
+  }).catch(err => {
+    console.error('Error generating PDF:', err);
+    hideLoading();
+    toast('❌ Error generating PDF: ' + err.message, 'error');
+  });
+}
+
+function crtExportJPG(targetId, label) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  showLoading('Generating JPG…');
+  html2canvas(el, { useCORS: true, allowTaint: true, backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+    const link = document.createElement('a');
+    const voucherNo = document.getElementById('crt-voucher-no').value || 'voucher';
+    link.download = `Commission-Release-${voucherNo}${label ? '-' + label : ''}.jpg`;
+    link.href = canvas.toDataURL('image/jpeg', 0.95);
+    link.click();
+    hideLoading();
+    toast('✅ JPG downloaded successfully!', 'success');
+  }).catch(err => {
+    console.error('Error generating JPG:', err);
+    hideLoading();
+    toast('❌ Error generating JPG: ' + err.message, 'error');
+  });
+}
+</script>

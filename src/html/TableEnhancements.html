@@ -1,0 +1,162 @@
+<style>
+  .page-table-heading { position: relative; z-index: 3; transform: translateY(var(--table-heading-offset, 0px)); }
+  #fs-sheet-table-wrap .tbl-wrap { overflow: visible; }
+  #fs-sheet-table-wrap thead { position: sticky; top: 0; z-index: 3; }
+  .date-order-button { margin-left: 6px; border: 1px solid currentColor; border-radius: 4px; padding: 2px 5px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .financial-source-cell { font-size: 12px; color: var(--gray-600); }
+  .financial-cell-scroll { min-width: 15rem; max-width: 30rem; max-height: 9rem; overflow: auto; }
+  .financial-cell-items > div { padding: 2px 0; white-space: normal; overflow-wrap: anywhere; }
+</style>
+<script>
+const financialRowRenderers = new WeakMap();
+const tableDateOrders = new WeakMap();
+
+function tableDateKey(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  const text = String(value || '').trim();
+  const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+  const slash = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s.*)?$/);
+  if (iso || slash) {
+    const [, year, month, day] = iso || ['', slash[3], slash[1], slash[2]];
+    const time = Date.UTC(+year, +month - 1, +day);
+    const date = new Date(time);
+    return date.getUTCFullYear() === +year && date.getUTCMonth() === +month - 1 && date.getUTCDate() === +day ? time : NaN;
+  }
+  const month = 'January February March April May June July August September October November December'.split(' ').indexOf(text);
+  if (month >= 0) return Date.UTC(2000, month, 1);
+  return /^(?:[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})$/.test(text) ? Date.parse(text) : NaN;
+}
+
+function compareTableDates(a, b, ascending) {
+  if (Number.isNaN(a)) return Number.isNaN(b) ? 0 : 1;
+  if (Number.isNaN(b)) return -1;
+  return ascending ? a - b : b - a;
+}
+
+function clearFinancialRenderer(container) {
+  financialRowRenderers.delete(container);
+}
+
+function renderFinancialItems(container, items, append, dateValue) {
+  function render() {
+    const order = tableDateOrders.get(container);
+    const ordered = dateValue ? items.map(item => ({item, date: tableDateKey(dateValue(item))}))
+      .sort((a, b) => compareTableDates(a.date, b.date, order?.ascending || false)).map(entry => entry.item) : items;
+    container.replaceChildren();
+    append(ordered);
+  }
+
+  if (dateValue) financialRowRenderers.set(container, render);
+  render();
+}
+
+(() => {
+  const dateColumns = {
+    'sales-body': [0], 'comm-body': [0], 'milestone-body': [1],
+    'ms-due-body': [1], 'ms-rep-body': [0], 'crh-body': [0, 1],
+    'fs-general-body': [3], 'fs-tax-body': [3], 'fs-payroll-body': [3],
+    'fs-legal-body': [2], 'fs-proposals-body': [2], 'fs-net-income-body': [0],
+  };
+  const bodyIds = [...Object.keys(dateColumns), 'devs-body', 'dr-projects'];
+  const headings = new Set();
+  const initialized = new WeakSet();
+  const topbar = document.querySelector('.topbar');
+  let frame = 0;
+
+  function addDateSort(body, columns) {
+    const header = body.closest('table').tHead.rows[0];
+    const order = {column: columns[0], ascending: false};
+    tableDateOrders.set(body, order);
+    const controls = new Map();
+    const observer = new MutationObserver(sortRows);
+    observer.observe(body, {childList: true});
+
+    function sortRows() {
+      if (financialRowRenderers.has(body)) return;
+      const rows = Array.from(body.rows);
+      const sorted = rows.map(row => ({row, date: tableDateKey(row.cells[order.column]?.textContent)}));
+      sorted.sort((a, b) => compareTableDates(a.date, b.date, order.ascending));
+      if (sorted.some(({row}, index) => row !== rows[index])) {
+        const fragment = document.createDocumentFragment();
+        sorted.forEach(({row}) => fragment.appendChild(row));
+        body.appendChild(fragment);
+        observer.takeRecords();
+      }
+    }
+
+    function updateControls() {
+      for (const [column, {cell, button, label}] of controls) {
+        const selected = column === order.column;
+        button.textContent = selected ? (order.ascending ? '↑' : '↓') : '↕';
+        button.title = 'Sort ' + label + (selected && !order.ascending ? ' oldest first' : ' newest first');
+        button.setAttribute('aria-label', button.title);
+        if (selected) cell.setAttribute('aria-sort', order.ascending ? 'ascending' : 'descending');
+        else cell.removeAttribute('aria-sort');
+      }
+    }
+
+    for (const column of columns) {
+      const cell = header.cells[column];
+      if (!cell) continue;
+      const label = cell.textContent.trim();
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'date-order-button';
+      cell.appendChild(button);
+      controls.set(column, {cell, button, label});
+      button.addEventListener('click', () => {
+        order.ascending = order.column === column ? !order.ascending : false;
+        order.column = column;
+        updateControls();
+        const render = financialRowRenderers.get(body);
+        if (render) render();
+        else sortRows();
+      });
+    }
+    updateControls();
+    sortRows();
+  }
+
+  // Keep wide tables in their horizontal scrollers while following the page vertically.
+  function updateHeadings() {
+    frame = 0;
+    const top = Math.max(0, topbar?.getBoundingClientRect().bottom || 0);
+    for (const heading of headings) {
+      if (!heading.isConnected) {
+        headings.delete(heading);
+        continue;
+      }
+      const table = heading.parentElement.getBoundingClientRect();
+      const height = heading.offsetHeight;
+      const offset = height ? Math.max(0, Math.min(top - table.top, table.height - height)) : 0;
+      const value = offset + 'px';
+      if (heading.style.getPropertyValue('--table-heading-offset') !== value) {
+        heading.style.setProperty('--table-heading-offset', value);
+      }
+    }
+  }
+
+  function scheduleHeadings() {
+    if (!frame) frame = requestAnimationFrame(updateHeadings);
+  }
+
+  function registerTables() {
+    for (const id of bodyIds) {
+      const body = document.getElementById(id);
+      const heading = body?.closest('table')?.tHead;
+      if (!heading || initialized.has(body)) continue;
+      initialized.add(body);
+      heading.classList.add('page-table-heading');
+      headings.add(heading);
+      if (dateColumns[id]) addDateSort(body, dateColumns[id]);
+    }
+    scheduleHeadings();
+  }
+
+  document.addEventListener('scroll', scheduleHeadings, {capture: true, passive: true});
+  window.addEventListener('resize', scheduleHeadings);
+  document.addEventListener('click', scheduleHeadings, true);
+  new MutationObserver(registerTables).observe(document.body, {childList: true, subtree: true});
+  registerTables();
+})();
+</script>

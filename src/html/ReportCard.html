@@ -1,0 +1,457 @@
+      <!-- ══ Report Card Tab ══ -->
+      <div id="page-report-card" class="page">
+        <div class="rc-container" id="rc-container">
+          <div class="rc-header-container">
+            <div class="rc-selection-group">
+              <div class="rc-year-dropdown-container">
+                <span style="font-weight:600;">Year:</span>
+                <select id="rc-year-dropdown">
+                  <option value="2027">2027</option>
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                </select>
+              </div>
+
+              <div class="rc-radio-group">
+                <span style="font-weight:600;">Position:</span>
+                <label><input type="radio" name="rc-position" value="Agent" checked>Agent</label>
+                <label><input type="radio" name="rc-position" value="Inner SPARC">Inner SPARC</label>
+              </div>
+              <div class="rc-dropdown-container" id="rc-name-dropdown-container">
+                <span style="font-weight:600;">Name:</span>
+                <select id="rc-name-dropdown"></select>
+              </div>
+            </div>
+            <select id="rc-export-dropdown" class="rc-export-btn">
+              <option value="">Export...</option>
+              <option value="jpg">Export as JPG</option>
+              <option value="pdf">Export as PDF</option>
+            </select>
+          </div>
+
+          <p id="rc-data-timestamp-note" class="rc-data-source-note"></p>
+
+          <div class="rc-report-card">
+            <div class="rc-profile-section">
+              <div class="rc-profile-pic-container">
+                <img id="rc-profile-pic" src="https://via.placeholder.com/250" alt="Profile Picture" class="rc-profile-pic" width="250" height="250">
+              </div>
+              <div class="rc-profile-info">
+                <div class="rc-profile-info-card">
+                  <label>Name</label>
+                  <span id="rc-profile-name"></span>
+                </div>
+                <div class="rc-profile-info-card">
+                  <label>Position</label>
+                  <span id="rc-profile-position"></span>
+                </div>
+                <div class="rc-profile-info-card">
+                  <label>Team</label>
+                  <span id="rc-profile-team"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rc-sales-table-section">
+              <div class="rc-sales-table-scroll" role="region" aria-label="Monthly sales table" tabindex="0">
+              <table class="rc-monthly-sales-table">
+                <thead>
+                  <tr>
+                    <th>MONTH (<span id="rc-table-year">2026</span>)</th>
+                    <th id="rc-target-heading" hidden>TARGET SALES</th>
+                    <th id="rc-actual-heading">NET SALES</th>
+                    <th id="rc-difference-heading" hidden>DIFFERENCE <span class="rc-difference-formula">(TARGET − ACTUAL)</span></th>
+                  </tr>
+                </thead>
+                <tbody id="rc-sales-table-body">
+                  <tr><td>Jan</td><td class="rc-sales-value" id="rc-jan-sales">-</td></tr>
+                  <tr><td>Feb</td><td class="rc-sales-value" id="rc-feb-sales">-</td></tr>
+                  <tr><td>Mar</td><td class="rc-sales-value" id="rc-mar-sales">-</td></tr>
+                  <tr><td>Apr</td><td class="rc-sales-value" id="rc-apr-sales">-</td></tr>
+                  <tr><td>May</td><td class="rc-sales-value" id="rc-may-sales">-</td></tr>
+                  <tr><td>Jun</td><td class="rc-sales-value" id="rc-jun-sales">-</td></tr>
+                  <tr><td>Jul</td><td class="rc-sales-value" id="rc-jul-sales">-</td></tr>
+                  <tr><td>Aug</td><td class="rc-sales-value" id="rc-aug-sales">-</td></tr>
+                  <tr><td>Sep</td><td class="rc-sales-value" id="rc-sep-sales">-</td></tr>
+                  <tr><td>Oct</td><td class="rc-sales-value" id="rc-oct-sales">-</td></tr>
+                  <tr><td>Nov</td><td class="rc-sales-value" id="rc-nov-sales">-</td></tr>
+                  <tr><td>Dec</td><td class="rc-sales-value" id="rc-dec-sales">-</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><td>TOTAL</td><td id="rc-total-target" hidden></td><td id="rc-total-sales">-</td><td id="rc-total-difference" hidden></td></tr>
+                  <tr id="rc-income-row-1">
+                    <td id="rc-income-label-1">POTENTIAL INCOME <span id="rc-income-percentage-1"></span></td>
+                    <td id="rc-potential-income-1">-</td>
+                  </tr>
+                  <tr id="rc-manager-income-row" class="rc-hidden-row"><td>POTENTIAL INCOME (1%)</td><td id="rc-potential-income-2">-</td></tr>
+                  <tr><td>AVERAGE SALE</td><td id="rc-average-sale">-</td></tr>
+                  <tr><td id="rc-highest-sale-label">HIGHEST MONTHLY SALE</td><td id="rc-highest-sale">-</td></tr>
+                  <tr><td id="rc-lowest-sale-label">LOWEST MONTHLY SALE</td><td id="rc-lowest-sale">-</td></tr>
+                </tfoot>
+              </table>
+              </div>
+              <p id="rc-sales-source-note" hidden>Actual net sales will appear when the selected year’s sales sheet is available.</p>
+              <p id="rc-current-month-legend" class="rc-legend-label"></p>
+            </div>
+
+            <div class="rc-chart-section">
+              <div class="rc-chart-panel rc-line-chart-container">
+                <h3>Monthly Sales Performance</h3>
+                <div class="rc-chart-plot"><canvas id="rc-line-chart"></canvas></div>
+              </div>
+              <div class="rc-chart-panel">
+                <h3>Top Sources</h3>
+                <div class="rc-chart-plot"><canvas id="rc-pie-chart"></canvas></div>
+              </div>
+              <div class="rc-chart-panel">
+                <h3>Top Price Ranges</h3>
+                <div class="rc-chart-plot"><canvas id="rc-price-range-chart"></canvas></div>
+              </div>
+
+              <div class="rc-top-projects-section">
+                <h3 style="text-align:center; color:#222689; margin-bottom:10px;">Top 3 Projects</h3>
+                <div class="rc-top-items-grid" id="rc-top-projects-container">
+                  <div class="rc-top-item-card" id="rc-project-card-1"><h4>#1</h4><img class="rc-item-logo" src="https://via.placeholder.com/100x30"><p class="rc-item-name"></p><p class="rc-item-units"></p></div>
+                  <div class="rc-top-item-card" id="rc-project-card-2"><h4>#2</h4><img class="rc-item-logo" src="https://via.placeholder.com/100x30"><p class="rc-item-name"></p><p class="rc-item-units"></p></div>
+                  <div class="rc-top-item-card" id="rc-project-card-3"><h4>#3</h4><img class="rc-item-logo" src="https://via.placeholder.com/100x30"><p class="rc-item-name"></p><p class="rc-item-units"></p></div>
+                </div>
+              </div>
+
+              <div class="rc-top-developers-section">
+                <h3 style="text-align:center; color:#222689; margin-bottom:10px;">Top 3 Developers</h3>
+                <div class="rc-top-items-grid" id="rc-top-developers-container">
+                  <div class="rc-top-item-card" id="rc-developer-card-1"><h4>#1</h4><img class="rc-item-logo" src="https://via.placeholder.com/100x30"><p class="rc-item-name"></p><p class="rc-item-units"></p></div>
+                  <div class="rc-top-item-card" id="rc-developer-card-2"><h4>#2</h4><img class="rc-item-logo" src="https://via.placeholder.com/100x30"><p class="rc-item-name"></p><p class="rc-item-units"></p></div>
+                  <div class="rc-top-item-card" id="rc-developer-card-3"><h4>#3</h4><img class="rc-item-logo" src="https://via.placeholder.com/100x30"><p class="rc-item-name"></p><p class="rc-item-units"></p></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+<script>
+// ── Report Card ──
+let rcInitialized = false;
+let rcSelectedYear = '2026';
+let rcNamesRequest = 0;
+let rcReportRequest = 0;
+const rcCurrencyFormatter = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 });
+let rcLineChart, rcPieChart, rcPriceChart;
+
+function initReportCard() {
+  if (rcInitialized) return;
+  rcInitialized = true;
+
+  rcSetTimestamp();
+  rcSetupListeners();
+  rcUpdateNames();
+}
+
+function rcSetTimestamp() {
+  const now = new Date();
+  const formattedDate = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('rc-data-timestamp-note').textContent = `All data presented in this report card is based on Total Contract Price (TCP), as of ${formattedDate}`;
+}
+
+function rcSetupListeners() {
+  document.getElementById('rc-year-dropdown').addEventListener('change', (e) => {
+    rcSelectedYear = e.target.value;
+    document.getElementById('rc-table-year').textContent = rcSelectedYear;
+    rcUpdateNames();
+  });
+  document.querySelectorAll('input[name="rc-position"]').forEach(radio => radio.addEventListener('change', () => rcUpdateNames()));
+  document.getElementById('rc-name-dropdown').addEventListener('change', () => rcUpdateReport());
+  document.getElementById('rc-export-dropdown').addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (val === 'jpg') rcExportReportAsJPG();
+    else if (val === 'pdf') rcExportReportAsPDF();
+    e.target.value = '';
+  });
+}
+
+function rcUpdateNames() {
+  const request = ++rcNamesRequest;
+  ++rcReportRequest;
+  rcClearReport();
+  const position = document.querySelector('input[name="rc-position"]:checked').value;
+  const dropdownContainer = document.getElementById('rc-name-dropdown-container');
+  const dropdown = document.getElementById('rc-name-dropdown');
+  if (position === 'Inner SPARC') {
+    dropdownContainer.style.display = 'none';
+    dropdown.innerHTML = '<option value="Inner SPARC (All Teams)">Inner SPARC (All Teams)</option>';
+    rcUpdateReport();
+    return;
+  }
+  dropdownContainer.style.display = 'flex';
+  dropdown.innerHTML = '<option value="">Loading...</option>';
+  API.getNames(position, rcSelectedYear).then(names => {
+    if (request !== rcNamesRequest) return;
+    const parsed = JSON.parse(names);
+    dropdown.innerHTML = '';
+    parsed.forEach(name => dropdown.appendChild(new Option(name, name)));
+    if (parsed.length) rcUpdateReport();
+    else rcClearReport();
+  });
+}
+
+function rcUpdateReport() {
+  const request = ++rcReportRequest;
+  const name = document.getElementById('rc-name-dropdown').value;
+  const position = document.querySelector('input[name="rc-position"]:checked').value;
+  if (!name && position !== 'Inner SPARC') { rcClearReport(); return; }
+  API.getReportData(name, position, rcSelectedYear).then(data => {
+    if (request !== rcReportRequest) return;
+    const rd = JSON.parse(data);
+    if (!rd) { rcClearReport(); return; }
+    rcUpdateProfile(rd.profile);
+    rcUpdateSalesTable(rd);
+    rcUpdateLineChart(rd.monthlySales);
+    rcUpdateTopItems(rd.topProjects, rd.topDevelopers);
+    rcUpdatePieChart(rd.topSources);
+  });
+  API.getLeadingPriceRange(name, position, rcSelectedYear).then(data => {
+    if (request !== rcReportRequest) return;
+    const rangeData = JSON.parse(data);
+    rcUpdatePriceRangeChart(rangeData?.sortedRanges || []);
+  });
+}
+
+function rcUpdateProfile(profile) {
+  const pic = document.getElementById('rc-profile-pic');
+  let name = profile.name, pos = profile.position, team = profile.team, picture = profile.picture || 'https://via.placeholder.com/250';
+  if (profile.position === 'Inner SPARC') {
+    name = "Inner SPARC Realty Corporation";
+    pos = "--";
+    team = "--";
+    picture = 'https://i.imgur.com/hKnqT9Y.png';
+  }
+  pic.src = picture; pic.setAttribute('width', '250'); pic.setAttribute('height', '250');
+  document.getElementById('rc-profile-name').textContent = name;
+  document.getElementById('rc-profile-position').textContent = pos;
+  document.getElementById('rc-profile-team').textContent = team;
+}
+
+function rcSetSalesColumns() {
+  const showTargets = true;
+  ['rc-target-heading', 'rc-difference-heading', 'rc-total-target', 'rc-total-difference'].forEach(id => {
+    document.getElementById(id).hidden = !showTargets;
+  });
+  document.getElementById('rc-actual-heading').textContent = showTargets ? 'ACTUAL NET SALES' : 'NET SALES';
+  document.querySelectorAll('.rc-monthly-sales-table tfoot tr:not(:first-child) td')
+    .forEach(cell => { cell.colSpan = showTargets ? 2 : 1; });
+  return showTargets;
+}
+
+function rcShowDifference(cell, cents) {
+  cell.classList.toggle('rc-shortfall', cents !== null && cents > 0);
+  cell.classList.toggle('rc-above-target', cents !== null && cents < 0);
+  cell.textContent = cents === null ? '—' : (cents > 0 ? '+' : '') + rcCurrencyFormatter.format(cents / 100);
+}
+
+function rcUpdateSalesTable(rd) {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const tbody = document.getElementById('rc-sales-table-body');
+  tbody.innerHTML = '';
+  const currentYear = new Date().getFullYear();
+  const currentMonth = currentYear.toString() === rcSelectedYear ? new Date().toLocaleString('en-US', { month: 'short' }) : '';
+  const showTargets = rcSetSalesColumns();
+  const targetCents = rd.monthlyTarget === null ? null : Math.round(rd.monthlyTarget * 100);
+  const annualTargetCents = targetCents === null ? null : targetCents * months.length;
+  const hasActuals = rd.salesSheetAvailable;
+  document.getElementById('rc-sales-source-note').hidden = hasActuals;
+  months.forEach(month => {
+    const amt = rd.monthlySales[month] || 0;
+    const row = tbody.insertRow();
+    row.insertCell(0).innerText = month;
+    if (showTargets) {
+      row.insertCell().textContent = targetCents === null ? '—' : rcCurrencyFormatter.format(rd.monthlyTarget);
+    }
+    row.insertCell().textContent = hasActuals ? rcCurrencyFormatter.format(amt) : '—';
+    if (showTargets) {
+      rcShowDifference(row.insertCell(), targetCents === null || !hasActuals
+        ? null : targetCents - Math.round(amt * 100));
+    }
+    if (month === currentMonth) row.classList.add('rc-current-month');
+  });
+  document.getElementById('rc-total-sales').innerText = hasActuals ? rcCurrencyFormatter.format(rd.totalSales) : '—';
+  document.getElementById('rc-total-target').textContent = annualTargetCents === null
+    ? '—' : rcCurrencyFormatter.format(annualTargetCents / 100);
+  rcShowDifference(document.getElementById('rc-total-difference'), annualTargetCents === null || !hasActuals
+    ? null : annualTargetCents - Math.round(rd.totalSales * 100));
+  const incRow1 = document.getElementById('rc-income-row-1');
+  const percSpan = document.getElementById('rc-income-percentage-1');
+  const incVal1 = document.getElementById('rc-potential-income-1');
+  const mgrRow = document.getElementById('rc-manager-income-row');
+  incRow1.style.display = '';
+  mgrRow.classList.add('rc-hidden-row');
+  if (rd.profile.position === 'Agent') {
+    percSpan.innerText = '(3%)';
+    incVal1.innerText = rcCurrencyFormatter.format(rd.potentialIncome);
+  } else if (rd.profile.position === 'Supervisor') {
+    percSpan.innerText = '(0.5%)';
+    incVal1.innerText = rcCurrencyFormatter.format(rd.potentialIncome);
+  } else if (rd.profile.position === 'Manager') {
+    percSpan.innerText = '(0.5%)';
+    incVal1.innerText = rcCurrencyFormatter.format(rd.potentialIncome);
+    document.getElementById('rc-potential-income-2').innerText = rcCurrencyFormatter.format(rd.potentialIncome2);
+    mgrRow.classList.remove('rc-hidden-row');
+  } else if (rd.profile.position === '--') {
+    incRow1.style.display = 'none';
+    mgrRow.classList.add('rc-hidden-row');
+  }
+  document.getElementById('rc-average-sale').innerText = rcCurrencyFormatter.format(rd.averageSale);
+  const highLabel = document.getElementById('rc-highest-sale-label');
+  highLabel.innerText = `HIGHEST MONTHLY SALE (${rd.highestSale.month || 'N/A'})`;
+  document.getElementById('rc-highest-sale').innerText = rcCurrencyFormatter.format(rd.highestSale.amount);
+  const lowLabel = document.getElementById('rc-lowest-sale-label');
+  lowLabel.innerText = rd.lowestSale.month ? `LOWEST MONTHLY SALE (${rd.lowestSale.month})` : 'LOWEST MONTHLY SALE';
+  document.getElementById('rc-lowest-sale').innerText = rcCurrencyFormatter.format(rd.lowestSale.amount);
+  if (!hasActuals) {
+    ['rc-potential-income-1', 'rc-average-sale', 'rc-highest-sale', 'rc-lowest-sale'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+  }
+  const legend = document.getElementById('rc-current-month-legend');
+  if (currentMonth) { legend.textContent = 'Current month'; legend.style.display = 'flex'; }
+  else legend.style.display = 'none';
+}
+
+function rcUpdateLineChart(monthlySales) {
+  if (rcLineChart) rcLineChart.destroy();
+  const ctx = document.getElementById('rc-line-chart').getContext('2d');
+  rcLineChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: Object.keys(monthlySales), datasets: [{ label: 'Net Sales', data: Object.values(monthlySales), borderColor: '#222689', backgroundColor: 'rgba(34,38,137,0.1)', tension: 0.3, pointRadius: 5, pointBackgroundColor: '#222689' }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'Sales Amount (PHP)' }, ticks: { callback: v => rcCurrencyFormatter.format(v) } } }, plugins: { legend: { display: false } } }
+  });
+}
+
+function rcPopulateCard(cardId, item, rank) {
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  const hasData = item && item.units > 0;
+  card.querySelector('h4').textContent = `#${rank}`;
+  card.querySelector('.rc-item-logo').src = item?.logo || 'https://placehold.co/100x30/dddddd/666666?text=N%2FA';
+  card.querySelector('.rc-item-name').textContent = (item?.name === 'N/A' || !item?.name) ? 'No Data' : item.name;
+  card.querySelector('.rc-item-units').textContent = hasData ? `${item.units} Unit(s), ${rcCurrencyFormatter.format(item.sales)}` : '';
+}
+
+function rcUpdateTopItems(projects, developers) {
+  for (let i=0;i<3;i++) { rcPopulateCard(`rc-project-card-${i+1}`, projects[i], i+1); rcPopulateCard(`rc-developer-card-${i+1}`, developers[i], i+1); }
+}
+
+function rcUpdatePieChart(sources) {
+  if (rcPieChart) rcPieChart.destroy();
+  const ctx = document.getElementById('rc-pie-chart').getContext('2d');
+  const labels = sources.map(s => `${s[0]} [${s[1]}]`);
+  const data = sources.map(s => s[1]);
+  const palette = ['#222689','#1C7D38','#FF9132','#9C27B0','#E91E63','#FF5722','#607D8B','#3F51B5','#009688','#795548','#2196F3','#4CAF50','#FFC107','#FF9800','#673AB7'];
+  const bgColors = sources.map((_,i) => i<palette.length ? palette[i] : `hsl(${(i*30)%360},70%,60%)`);
+  rcPieChart = new Chart(ctx, {
+    type: 'pie',
+    data: { labels, datasets: [{ data, backgroundColor: bgColors, borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 20, font: { family: 'Montserrat', size: 12 } } }, tooltip: { callbacks: { label: ctx => { const total = ctx.dataset.data.reduce((a,b)=>a+b,0); const pct = ((ctx.raw/total)*100).toFixed(1); return `${ctx.label}: ${ctx.raw} (${pct}%)`; } } } } },
+    plugins: [{
+      id: 'rcPieChartPercentLabels',
+      afterDraw(chart) {
+        const ctx = chart.ctx; ctx.save();
+        const total = chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+        chart.data.datasets.forEach((ds,i) => { chart.getDatasetMeta(i).data.forEach((el,idx) => {
+          const pct = Math.round((ds.data[idx]/total)*100);
+          if(pct>=5) { const {x,y}=el.tooltipPosition(); ctx.font='bold 14px Montserrat'; ctx.fillStyle='white'; ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=3; ctx.fillText(`${pct}%`,x,y); ctx.shadowColor='transparent'; }
+        })});
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+function rcUpdatePriceRangeChart(ranges) {
+  if (rcPriceChart) rcPriceChart.destroy();
+  const ctx = document.getElementById('rc-price-range-chart').getContext('2d');
+  if (!ranges.length) { rcPriceChart = new Chart(ctx, { type: 'pie', data: { labels: ['No Data'], datasets: [{ data: [1], backgroundColor: ['#ccc'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } }); return; }
+  const labels = ranges.map(s => `${s[0]} [${s[1]}]`);
+  const data = ranges.map(s => s[1]);
+  const palette = ['#222689','#1C7D38','#FF9132','#9C27B0','#E91E63','#FF5722','#607D8B','#3F51B5','#009688','#795548','#2196F3','#4CAF50','#FFC107','#FF9800','#673AB7'];
+  const bgColors = ranges.map((_,i)=>i<palette.length?palette[i]:`hsl(${(i*30)%360},70%,60%)`);
+  rcPriceChart = new Chart(ctx, {
+    type: 'pie',
+    data: { labels, datasets: [{ data, backgroundColor: bgColors, borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 20, font: { family: 'Montserrat', size: 12 } } }, tooltip: { callbacks: { label: ctx => { const total = ctx.dataset.data.reduce((a,b)=>a+b,0); const pct = ((ctx.raw/total)*100).toFixed(1); return `${ctx.label}: ${ctx.raw} (${pct}%)`; } } } } },
+    plugins: [{
+      id: 'rcPriceRangePercent',
+      afterDraw(chart) {
+        const ctx = chart.ctx; ctx.save();
+        const total = chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+        chart.data.datasets.forEach((ds,i) => { chart.getDatasetMeta(i).data.forEach((el,idx) => {
+          const pct = Math.round((ds.data[idx]/total)*100);
+          if(pct>=5) { const {x,y}=el.tooltipPosition(); ctx.font='bold 14px Montserrat'; ctx.fillStyle='white'; ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=3; ctx.fillText(`${pct}%`,x,y); ctx.shadowColor='transparent'; }
+        })});
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+function rcClearReport() {
+  document.getElementById('rc-profile-pic').src = 'https://via.placeholder.com/250';
+  document.getElementById('rc-profile-name').innerText = 'Please select a name';
+  document.getElementById('rc-profile-position').innerText = '';
+  document.getElementById('rc-profile-team').innerText = '';
+  const columnCount = rcSetSalesColumns() ? 4 : 2;
+  document.getElementById('rc-sales-table-body').innerHTML = `<tr><td colspan="${columnCount}" style="text-align:center;">No data available</td></tr>`;
+  document.getElementById('rc-total-target').textContent = '—';
+  rcShowDifference(document.getElementById('rc-total-difference'), null);
+  document.getElementById('rc-sales-source-note').hidden = true;
+  document.getElementById('rc-current-month-legend').style.display = 'none';
+  document.getElementById('rc-total-sales').innerText = rcCurrencyFormatter.format(0);
+  document.getElementById('rc-potential-income-1').innerText = rcCurrencyFormatter.format(0);
+  document.getElementById('rc-potential-income-2').innerText = rcCurrencyFormatter.format(0);
+  document.getElementById('rc-average-sale').innerText = rcCurrencyFormatter.format(0);
+  document.getElementById('rc-highest-sale').innerText = rcCurrencyFormatter.format(0);
+  document.getElementById('rc-lowest-sale').innerText = rcCurrencyFormatter.format(0);
+  document.getElementById('rc-highest-sale-label').innerText = 'HIGHEST MONTHLY SALE';
+  document.getElementById('rc-lowest-sale-label').innerText = 'LOWEST MONTHLY SALE';
+  document.getElementById('rc-income-percentage-1').innerText = '';
+  document.getElementById('rc-manager-income-row').classList.add('rc-hidden-row');
+  document.getElementById('rc-income-row-1').style.display = '';
+  if (rcLineChart) rcLineChart.destroy();
+  if (rcPieChart) rcPieChart.destroy();
+  if (rcPriceChart) rcPriceChart.destroy();
+  for(let i=1;i<=3;i++) { rcPopulateCard(`rc-project-card-${i}`, { units:0, sales:0, name:'N/A', logo:'N/A' }, i); rcPopulateCard(`rc-developer-card-${i}`, { units:0, sales:0, name:'N/A', logo:'N/A' }, i); }
+}
+
+function rcExportReportAsJPG() {
+  html2canvas(document.getElementById('rc-container'), { useCORS: true, allowTaint: true }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = `report-card-${rcSelectedYear}.jpg`;
+    link.href = canvas.toDataURL('image/jpeg');
+    link.click();
+  });
+}
+
+function rcExportReportAsPDF() {
+  html2canvas(document.getElementById('rc-container'), { useCORS: true, allowTaint: true }).then(canvas => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p','mm','a4');
+    const imgData = canvas.toDataURL('image/jpeg',1.0);
+    const pdfW = doc.internal.pageSize.getWidth();
+    const pdfH = doc.internal.pageSize.getHeight();
+    const ratio = Math.min(pdfW/canvas.width, pdfH/canvas.height);
+    const imgW = canvas.width*ratio;
+    const imgH = canvas.height*ratio;
+    doc.addImage(imgData, 'JPEG', (pdfW-imgW)/2, (pdfH-imgH)/2, imgW, imgH);
+    doc.save(`report-card-${rcSelectedYear}.pdf`);
+  });
+}
+
+
+</script>

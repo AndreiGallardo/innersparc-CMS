@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Inner SPARC Realty — Commission Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<?!= include('Styles'); ?>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <!-- Toggle Button -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle Sidebar">
+      <span class="toggle-icon">◀</span>
+    </button>
+    
+    <div class="sidebar-logo">
+      <img src="https://i.imgur.com/TcCQCER.png" alt="Inner SPARC logo" onerror="this.style.display='none'"/>
+      <div class="sidebar-logo-text">
+        <strong>Inner SPARC</strong>
+        <span>Realty Corporation</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <span class="ni">📊</span>
+        <span class="nav-text">Dashboard</span>
+      </div>
+      <div class="nav-section">Transactions</div>
+      <div class="nav-item" onclick="showPage('sales',this)">
+        <span class="ni">📋</span>
+        <span class="nav-text">Sales</span>
+      </div>
+      <div class="nav-item" onclick="showPage('commissions',this)">
+        <span class="ni">💰</span>
+        <span class="nav-text">Commissions</span>
+      </div>
+      <div class="nav-item" onclick="showPage('milestone',this)">
+        <span class="ni">🎯</span>
+        <span class="nav-text">Milestone</span>
+      </div>
+      <div class="nav-section">Commission Release</div>
+      <div class="nav-item" onclick="showPage('commission-release',this)">
+        <span class="ni">🧾</span>
+        <span class="nav-text">Commission Release Template</span>
+      </div>
+      <div class="nav-item" onclick="showPage('commission-release-history',this)">
+        <span class="ni">🗂️</span>
+        <span class="nav-text">Commission Release History</span>
+      </div>
+      <div class="nav-item" onclick="showPage('released-slips',this)">
+        <span class="ni">📄</span>
+        <span class="nav-text">Released Commission Slips</span>
+      </div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" onclick="showPage('developers',this)">
+        <span class="ni">🏗️</span>
+        <span class="nav-text">Developers</span>
+      </div>
+      <div class="nav-parent" id="fs-parent" onclick="toggleFsMenu(this)">
+        <span class="ni">📁</span>
+        <span class="nav-text">Financial Statements</span>
+        <span class="nav-caret">▶</span>
+      </div>
+      <div class="nav-children" id="fs-children">
+        <div class="nav-item" data-fs="general" onclick="showPage('fs-general',this)">
+          <span class="ni">📘</span>
+          <span class="nav-text">General Accounting</span>
+        </div>
+        <div class="nav-item" data-fs="tax" onclick="showPage('fs-tax',this)">
+          <span class="ni">🧾</span>
+          <span class="nav-text">Tax Accounting</span>
+        </div>
+        <div class="nav-item" data-fs="payroll" onclick="showPage('fs-payroll',this)">
+          <span class="ni">💵</span>
+          <span class="nav-text">Payroll Accounting</span>
+        </div>
+        <div class="nav-item" data-fs="net-income" onclick="showPage('fs-net-income',this)">
+          <span class="ni">📈</span>
+          <span class="nav-text">Net Income &amp; Expenses</span>
+        </div>
+        <div class="nav-item" data-fs="legal" onclick="showPage('fs-legal',this)">
+          <span class="ni">⚖️</span>
+          <span class="nav-text">Legal Documents</span>
+        </div>
+        <div class="nav-item" data-fs="proposals" onclick="showPage('fs-proposals',this)">
+          <span class="ni">📑</span>
+          <span class="nav-text">Proposals &amp; Invoices</span>
+        </div>
+      </div>
+      <div class="nav-section">Tools</div>
+        <div class="nav-item" onclick="showPage('calculator',this)">
+          <span class="ni">🧮</span>
+          <span class="nav-text">Calculator</span>
+        </div>
+      <div class="nav-item" onclick="showPage('chatbot',this)">
+        <span class="ni">🤖</span>
+        <span class="nav-text">Commission Bot</span>
+      </div>
+      <div class="nav-section">Reports</div>
+      <div class="nav-item" onclick="showPage('report-card',this)">
+        <span class="ni">🪪</span>
+        <span class="nav-text">Report Card</span>
+      </div>
+      <div class="nav-item" onclick="openDeveloperReports(this)">
+        <span class="ni">📊</span>
+        <span class="nav-text">Developer Reports</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      Commission Monitoring v2.0
+    </div>
+  </aside>  <!-- ← This was missing! -->
+
+  <!-- ── Main ── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <span class="badge-admin">⚡ Admin</span>
+        <button class="btn btn-primary btn-sm" onclick="initializeSaleIds()">🆔 Generate Sale IDs</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <?!= include('SharedJS'); ?>
+
+      <?!= include('Dashboard'); ?>
+
+      <?!= include('Sales'); ?>
+
+      <?!= include('Commissions'); ?>
+
+      <!-- ══ Milestone Tab ══
+           The whole #page-milestone element (markup + styles + script),
+           not just the modal, lives in Milestone.html and is fetched +
+           injected into this placeholder by loadMilestoneComponent(). -->
+      <div id="milestone-component-placeholder"></div>
+
+
+      <?!= include('Developers'); ?>
+
+      <?!= include('FinancialStatements'); ?>
+
+      <?!= include('Chatbot'); ?>
+
+      <?!= include('Calculator'); ?>
+
+      <?!= include('ReportCard'); ?>
+
+      <!-- ══ Commission Release Template ══ -->
+<div id="page-commission-release" class="page">
+  <div id="commission-release-placeholder">
+    <p class="tbl-empty">Loading…</p>
+  </div>
+</div>
+ 
+
+      <?!= include('ReleasedSlips'); ?>
+
+      <?!= include('CommissionReleaseHistory'); ?>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+
+<!-- Loading & Toaster -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <p id="loading-text">Processing…</p>
+</div>
+<div class="toaster" id="toaster"></div>
+
+
+<?!= include('TableEnhancements'); ?>
+</body>
+</html>

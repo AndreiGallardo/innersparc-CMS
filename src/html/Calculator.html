@@ -1,0 +1,498 @@
+      <!-- ══ Calculator Tab ══ -->
+      <div id="page-calculator" class="page">
+        <div class="section-header">
+          <div>
+            <h2>Commission Calculator</h2>
+            <p>Sample computation from TSP down to Agent Net Commission</p>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-head">
+            <h3>Commission Calculation</h3>
+          </div>
+          <div class="card-body">
+            <form id="calculator-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Reservation Date *</label>
+                  <input type="date" id="calc-reservation-date" />
+                </div>
+                <div class="form-group">
+                  <label>Developer *</label>
+                  <select id="calc-developer" onchange="updateCalculatorDeveloperRates()">
+                    <option value="">Select developer…</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Unit ID (Block and Lot) *</label>
+                  <input type="text" id="calc-unit-id" placeholder="e.g., Block 1 Lot 5" />
+                </div>
+                <div class="form-group">
+                  <label>DP Term *</label>
+                  <select id="calc-dp-term">
+                    <option value="No Downpayment">No Downpayment</option>
+                    <option value="Spot Downpayment">Spot Downpayment</option>
+                    <option value="3 months">3 months</option>
+                    <option value="6 months">6 months</option>
+                    <option value="9 months">9 months</option>
+                    <option value="12 months">12 months</option>
+                    <option value="15 months">15 months</option>
+                    <option value="18 months">18 months</option>
+                    <option value="21 months">21 months</option>
+                    <option value="24 months">24 months</option>
+                    <option value="27 months">27 months</option>
+                    <option value="30 months">30 months</option>
+                    <option value="33 months">33 months</option>
+                    <option value="36 months">36 months</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>TCP (Total Contract Price) *</label>
+                  <input type="text" id="calc-tcp" placeholder="0.00" oninput="formatPriceInput(this); calculateTSP()" />
+                </div>
+                <div class="form-group">
+                  <label>TSP (based on Developer formula) *</label>
+                  <input type="text" id="calc-tsp" readonly class="computed" style="background:#e8e9f8;" />
+                </div>
+              </div>
+              
+              <div class="divider"></div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Developer Comm Rate (%) *</label>
+                  <input type="number" id="calc-dev-comm-rate" step="0.01" min="0" max="100" oninput="calculateCommission()" />
+                </div>
+                <div class="form-group">
+                  <label>Company Gross Comm (₱)</label>
+                  <div class="computed" id="calc-company-gross">₱ 0.00</div>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Net VAT (₱)</label>
+                  <div class="computed" id="calc-net-vat" style="color:var(--orange)">₱ 0.00</div>
+                </div>
+                <div class="form-group">
+                  <label>Withholding Tax (₱)</label>
+                  <div class="computed" id="calc-withholding-tax" style="color:var(--orange)">₱ 0.00</div>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Company Net Comm (₱)</label>
+                  <div class="computed" id="calc-company-net" style="color:var(--blue)">₱ 0.00</div>
+                </div>
+              </div>
+              
+              <div class="divider"></div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Agent Comm Rate (%) *</label>
+                  <input type="number" id="calc-agent-comm-rate" step="0.01" min="0" max="100" oninput="calculateCommission()" />
+                </div>
+                <div class="form-group">
+                  <label>Agent Gross Comm (₱)</label>
+                  <div class="computed" id="calc-agent-gross">₱ 0.00</div>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>VAT Share (%)</label>
+                  <div class="computed" id="calc-vat-share" style="color:var(--orange)">₱ 0.00</div>
+                </div>
+                <div class="form-group">
+                  <label>Withholding Tax (%)</label>
+                  <div class="computed" id="calc-agent-withholding" style="color:var(--orange)">₱ 0.00</div>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Agent Net Comm (₱)</label>
+                  <div class="computed" id="calc-agent-net" style="color:var(--green); font-size:16px; font-weight:800;">₱ 0.00</div>
+                </div>
+              </div>
+              
+              <div class="divider"></div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Milestone Ratio (DP / Loan Takeout)</label>
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="number" id="calc-milestone-dp" min="0" max="100" step="1" value="80" style="flex:1; text-align:center;" oninput="updateCalculatorMilestoneRatio('dp')" />
+                    <span style="font-size:18px; font-weight:bold;">/</span>
+                    <input type="number" id="calc-milestone-loan" min="0" max="100" step="1" value="20" style="flex:1; text-align:center;" oninput="updateCalculatorMilestoneRatio('loan')" />
+                  </div>
+                  <small style="font-size:10px;">Must total to 100%</small>
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>DP Tranche (# of installments)</label>
+                  <input type="number" id="calc-dp-tranche" min="1" step="1" value="4" oninput="calculateMilestonePreview()" />
+                  <small style="font-size:10px;">Split DP release into X installments</small>
+                </div>
+                <div class="form-group">
+                  <label>Loan Takeout Tranche (months after last DP)</label>
+                  <input type="number" id="calc-loan-tranche" min="1" step="1" value="3" oninput="calculateMilestonePreview()" />
+                  <small style="font-size:10px;">Months after last DP release</small>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label>Cash Advance (₱)</label>
+                <input type="text" id="calc-cash-advance" placeholder="0.00" oninput="formatPriceInput(this); calculateMilestonePreview()" />
+                <small style="font-size:10px;">Amount advanced to agent (deducted from 1st DP release)</small>
+              </div>
+              
+              <div class="milestone-preview" id="calc-milestone-preview" style="margin-top:20px;"></div>
+            </form>
+          </div>
+        </div>
+      </div>      
+
+
+<script>
+// ── Calculator Functions ──
+async function loadCalculatorDevelopers() {
+  try {
+    const devs = await API.getDevelopers();
+    const devSelect = document.getElementById('calc-developer');
+    devSelect.innerHTML = '<option value="">Select developer…</option>';
+    
+    devs.forEach(dev => {
+      devSelect.innerHTML += `<option value="${esc(dev['Developer ID'])}|${esc(dev['Developer Name'])}|${dev['Developer Comm Rate (%)']}|${dev['Agent Comm Rate (%)']}|${dev['VAT (%)']}|${dev['Withholding Tax (%)']}|${dev['TSP Formula'] || ''}">${esc(dev['Developer Name'])}</option>`;
+    });
+  } catch(e) {
+    console.error('Error loading developers for calculator:', e);
+  }
+}
+
+function updateCalculatorDeveloperRates() {
+  const devVal = document.getElementById('calc-developer').value;
+  if (devVal) {
+    const parts = devVal.split('|');
+    const devCommRate = parseFloat(parts[2]) || 0;
+    const agentCommRate = parseFloat(parts[3]) || 0;
+    
+    document.getElementById('calc-dev-comm-rate').value = devCommRate;
+    document.getElementById('calc-agent-comm-rate').value = agentCommRate;
+    
+    // Set VAT and Withholding default rates from developer
+    const vatRate = parseFloat(parts[4]) || 12;
+    const withholdingRate = parseFloat(parts[5]) || 5;
+    
+    // Store for calculation
+    window.calculatorVatRate = vatRate;
+    window.calculatorWithholdingRate = withholdingRate;
+    
+    // Also store TSP formula if available
+    window.calculatorTspFormula = parts[6] || '';
+  }
+  
+  calculateTSP(); // This will recalculate TSP based on the developer's formula
+}
+
+function calculateTSPFromFormula(tcp, formula) {
+  if (!formula || !tcp) return tcp;
+  
+  try {
+    let processedFormula = formula.trim();
+    
+    // If formula starts with "-", prepend the TCP value
+    if (processedFormula.startsWith('-')) {
+      processedFormula = tcp + processedFormula;
+    }
+    
+    // Replace H2 and H with TCP value
+    processedFormula = processedFormula.replace(/H2/gi, tcp.toString());
+    processedFormula = processedFormula.replace(/H/gi, tcp.toString());
+    
+    // Remove the equals sign if present
+    processedFormula = processedFormula.replace(/^=/, '');
+    
+    // Convert percentages (e.g., 22% to 0.22)
+    processedFormula = processedFormula.replace(/(\d+(?:\.\d+)?)%/g, (match, num) => {
+      return (parseFloat(num) / 100).toString();
+    });
+    
+    // Evaluate the expression safely
+    const result = Function('"use strict";return (' + processedFormula + ')')();
+    return Math.round((result + Number.EPSILON) * 100) / 100;
+  } catch(e) {
+    console.error('Error parsing TSP formula:', e, 'Formula:', formula);
+    return tcp;
+  }
+}
+
+function calculateTSP() {
+  const tcp = getNumericPriceFromString(document.getElementById('calc-tcp').value);
+  const devVal = document.getElementById('calc-developer').value;
+  
+  if (devVal && tcp > 0) {
+    const parts = devVal.split('|');
+    const tspFormula = parts[6] || '';
+    
+    if (tspFormula) {
+      const tsp = calculateTSPFromFormula(tcp, tspFormula);
+      document.getElementById('calc-tsp').value = fmt(tsp);
+    } else {
+      // If no formula, TSP equals TCP
+      document.getElementById('calc-tsp').value = fmt(tcp);
+    }
+  } else if (tcp > 0) {
+    document.getElementById('calc-tsp').value = fmt(tcp);
+  } else {
+    document.getElementById('calc-tsp').value = '';
+  }
+  
+  calculateCommission();
+}
+
+function calculateCommission() {
+  const tcp = getNumericPriceFromString(document.getElementById('calc-tcp').value);
+  const tsp = getNumericPriceFromString(document.getElementById('calc-tsp').value);
+  const devCommRate = parseFloat(document.getElementById('calc-dev-comm-rate').value) || 0;
+  const agentCommRate = parseFloat(document.getElementById('calc-agent-comm-rate').value) || 0;
+  const vatRate = window.calculatorVatRate || 12;
+  const withholdingRate = window.calculatorWithholdingRate || 5;
+  
+  // Calculate company side
+  const companyGross = tsp * devCommRate / 100;
+  // NET VAT formula: Company Gross Comm - (Company Gross Comm * VAT rate)
+  // Example: 10000 - (10000 * 12%) = 8800
+  const netVat = companyGross - (companyGross * vatRate / 100);
+  // Withholding Tax formula: Net VAT * (percentage from Developers sheet column F)
+  // Example: 8800 * 10% = 880
+  const withholdingAmount = netVat * withholdingRate / 100;
+  // Company Net Comm formula: Company Gross Comm - Withholding Tax
+  const companyNet = companyGross - withholdingAmount;
+  
+  // Calculate agent side
+  // Agent Gross Comm formula: (Company Net Comm / Developer Comm Rate) * Agent Comm Rate
+  // Example: For 10000 company net comm, 6% dev rate, 3% agent rate: (10000/6%)*3% = 5000
+  let agentGross = 0;
+  if (devCommRate > 0) {
+    agentGross = (companyNet / devCommRate) * agentCommRate;
+  } else {
+    agentGross = tsp * agentCommRate / 100; // fallback
+  }
+  
+  // Agent VAT Share: Agent Gross Comm * 12%
+  const vatShareAmount = agentGross * vatRate / 100;
+  // Agent Withholding Tax: Agent Gross Comm * 10%
+  const agentWithholding = agentGross * withholdingRate / 100;
+  // Agent Net Comm: Agent Gross Comm - VAT Share - Withholding Tax
+  const agentNet = agentGross - vatShareAmount - agentWithholding;
+  
+  // Display results
+  document.getElementById('calc-company-gross').innerHTML = '₱ ' + fmt(companyGross);
+  document.getElementById('calc-net-vat').innerHTML = '₱ ' + fmt(netVat);
+  document.getElementById('calc-withholding-tax').innerHTML = '₱ ' + fmt(withholdingAmount);
+  document.getElementById('calc-company-net').innerHTML = '₱ ' + fmt(companyNet);
+  document.getElementById('calc-agent-gross').innerHTML = '₱ ' + fmt(agentGross);
+  document.getElementById('calc-vat-share').innerHTML = '₱ ' + fmt(vatShareAmount);
+  document.getElementById('calc-agent-withholding').innerHTML = '₱ ' + fmt(agentWithholding);
+  document.getElementById('calc-agent-net').innerHTML = '₱ ' + fmt(agentNet);
+  
+  // Store for milestone calculation
+  window.calculatorAgentNet = agentNet;
+  
+  calculateMilestonePreview();
+}
+
+function updateCalculatorMilestoneRatio(changedField) {
+  const dpField = document.getElementById('calc-milestone-dp');
+  const loanField = document.getElementById('calc-milestone-loan');
+  
+  let dpValue = parseInt(dpField.value) || 0;
+  let loanValue = parseInt(loanField.value) || 0;
+  
+  if (changedField === 'dp') {
+    dpValue = Math.min(99, Math.max(0, dpValue));
+    dpField.value = dpValue;
+    loanValue = 100 - dpValue;
+    loanField.value = loanValue;
+  } else if (changedField === 'loan') {
+    loanValue = Math.min(99, Math.max(0, loanValue));
+    loanField.value = loanValue;
+    dpValue = 100 - loanValue;
+    dpField.value = dpValue;
+  }
+  
+  calculateMilestonePreview();
+}
+
+function calculateMilestonePreview() {
+  const agentNetComm = window.calculatorAgentNet || 0;
+  const dpPercent = parseInt(document.getElementById('calc-milestone-dp').value) || 80;
+  const loanPercent = parseInt(document.getElementById('calc-milestone-loan').value) || 20;
+  const dpTranche = parseInt(document.getElementById('calc-dp-tranche').value) || 4;
+  const loanTranche = parseInt(document.getElementById('calc-loan-tranche').value) || 3;
+  const cashAdvance = getNumericPriceFromString(document.getElementById('calc-cash-advance').value);
+  const reservationDate = document.getElementById('calc-reservation-date').value;
+  
+  const dpAmount = agentNetComm * (dpPercent / 100);
+  const loanAmount = agentNetComm * (loanPercent / 100);
+  let dpPerInstallment = dpTranche > 0 ? dpAmount / dpTranche : 0;
+  
+  // Calculate agent's cash advance share based on rates
+  const devCommRate = parseFloat(document.getElementById('calc-dev-comm-rate').value) || 0;
+  const agentCommRate = parseFloat(document.getElementById('calc-agent-comm-rate').value) || 0;
+  
+  let agentCashAdvance = cashAdvance;
+  if (devCommRate > 0 && cashAdvance > 0) {
+    agentCashAdvance = (cashAdvance / devCommRate) * agentCommRate;
+    agentCashAdvance = Math.round(agentCashAdvance * 100) / 100;
+  }
+  
+  // Prepare DP release amounts
+  let dpReleaseAmounts = Array(dpTranche).fill(dpPerInstallment);
+  if (dpTranche > 0 && agentCashAdvance > 0) {
+    dpReleaseAmounts[0] = dpPerInstallment - agentCashAdvance;
+    if (dpReleaseAmounts[0] < 0) dpReleaseAmounts[0] = 0;
+  }
+  
+  const dpMonths = extractDPMonthsFromTerm(document.getElementById('calc-dp-term').value);
+  
+  // Generate preview HTML
+  let html = '<div class="milestone-timeline">';
+  
+  if (reservationDate) {
+    const startDate = new Date(reservationDate);
+    html += `<div class="milestone-timeline-item">
+      <span class="milestone-timeline-date">${formatDate(startDate)}</span>
+      <span class="milestone-timeline-label"><strong>Reservation Date</strong></span>
+      <span></span>
+    </div>`;
+    
+    // Cash Advance section
+    const cashAdvancePercentage = agentNetComm > 0 ? ((agentCashAdvance / agentNetComm) * 100).toFixed(1) : 0;
+    html += `<div class="milestone-section">
+      <div class="milestone-section-title">--Cash Advance--</div>
+      <div class="milestone-timeline-item">
+        <span class="milestone-timeline-date">${formatDate(startDate)}</span>
+        <span class="milestone-timeline-label"><strong>Cash Advance (Agent Portion):</strong></span>
+        <div style="text-align:right;">
+          <span class="milestone-timeline-amount">₱${fmt(agentCashAdvance)}</span>
+          <div style="font-size:10px;">(${cashAdvancePercentage}% of total)</div>
+        </div>
+      </div>
+      <div style="font-size:10px; color:var(--gray-600); margin-left:12px;">Deducted from first DP release</div>
+    </div>`;
+    
+    if (dpMonths === 0) {
+      // No DP
+      const loanDate = new Date(startDate);
+      loanDate.setMonth(loanDate.getMonth() + loanTranche);
+      html += `<div class="milestone-section">
+        <div class="milestone-section-title">--Loan Takeout Stage--</div>
+        <div class="milestone-timeline-item">
+          <span class="milestone-timeline-date">${formatDate(loanDate)}</span>
+          <span class="milestone-timeline-label"><strong>Loan Takeout:</strong></span>
+          <span class="milestone-timeline-amount">₱${fmt(loanAmount)}</span>
+        </div>
+      </div>`;
+    } else if (dpMonths === 1) {
+      // Spot DP
+      html += `<div class="milestone-section">
+        <div class="milestone-section-title">--Downpayment Stage--</div>
+        <div class="milestone-timeline-item">
+          <span class="milestone-timeline-date">${formatDate(startDate)}</span>
+          <span class="milestone-timeline-label"><strong>Spot DP Release:</strong></span>
+          <span class="milestone-timeline-amount">₱${fmt(dpReleaseAmounts[0])}</span>
+        </div>
+      </div>`;
+      
+      const loanDate = new Date(startDate);
+      loanDate.setMonth(loanDate.getMonth() + loanTranche);
+      html += `<div class="milestone-section">
+        <div class="milestone-section-title">--Loan Takeout Stage--</div>
+        <div class="milestone-timeline-item">
+          <span class="milestone-timeline-date">${formatDate(loanDate)}</span>
+          <span class="milestone-timeline-label"><strong>Loan Takeout:</strong></span>
+          <span class="milestone-timeline-amount">₱${fmt(loanAmount)}</span>
+        </div>
+      </div>`;
+    } else {
+      // Regular DP with installments
+      html += `<div class="milestone-section">
+        <div class="milestone-section-title">--Downpayment Stage--</div>`;
+      const intervalMonths = Math.floor(dpMonths / dpTranche);
+      for (let i = 1; i <= dpTranche; i++) {
+        const paymentDate = new Date(startDate);
+        paymentDate.setMonth(paymentDate.getMonth() + (i * intervalMonths));
+        html += `<div class="milestone-timeline-item">
+          <span class="milestone-timeline-date">${formatDate(paymentDate)}</span>
+          <span class="milestone-timeline-label"><strong>DP Release ${i}/${dpTranche}:</strong></span>
+          <span class="milestone-timeline-amount">₱${fmt(dpReleaseAmounts[i-1])}</span>
+        </div>`;
+      }
+      html += `</div>`;
+      
+      const loanDate = new Date(startDate);
+      loanDate.setMonth(loanDate.getMonth() + dpMonths + loanTranche);
+      html += `<div class="milestone-section">
+        <div class="milestone-section-title">--Loan Takeout Stage--</div>
+        <div class="milestone-timeline-item">
+          <span class="milestone-timeline-date">${formatDate(loanDate)}</span>
+          <span class="milestone-timeline-label"><strong>Loan Takeout:</strong></span>
+          <span class="milestone-timeline-amount">₱${fmt(loanAmount)}</span>
+        </div>
+      </div>`;
+    }
+  }
+  
+  // Summary
+  html += `<div style="margin-top:16px; padding:12px; background:var(--blue-pale); border-radius:8px;">
+    <strong>Summary:</strong><br>
+    Total Agent Net Commission: ₱${fmt(agentNetComm)}<br>
+    Milestone Ratio: ${dpPercent}% / ${loanPercent}%<br>
+    Total DP Releases: ₱${fmt(dpAmount)}<br>
+    Total Loan Takeout: ₱${fmt(loanAmount)}<br>
+    Agent Cash Advance Deducted: ₱${fmt(agentCashAdvance)}
+  </div>`;
+  
+  html += '</div>';
+  document.getElementById('calc-milestone-preview').innerHTML = html;
+}
+
+function extractDPMonthsFromTerm(dpTerm) {
+  if (!dpTerm) return 0;
+  const lowerTerm = dpTerm.toLowerCase();
+  if (lowerTerm.includes('no downpayment')) return 0;
+  if (lowerTerm.includes('spot')) return 1;
+  const match = dpTerm.match(/(\d+)/);
+  if (match) return parseInt(match[1]);
+  return 0;
+}
+
+function getNumericPriceFromString(value) {
+  if (!value) return 0;
+  return parseFloat(String(value).replace(/,/g, '')) || 0;
+}
+
+// Override the showPage function to include calculator initialization
+const originalShowPage = showPage;
+showPage = function(id, el) {
+  originalShowPage(id, el);
+  if (id === 'calculator') {
+    document.getElementById('calc-reservation-date').value = new Date().toISOString().split('T')[0];
+    loadCalculatorDevelopers();
+  }
+};
+
+</script>

@@ -1,0 +1,742 @@
+<!-- Shared Client Core: API Layer, Navigation, Component Loaders & Utilities -->
+<script>
+
+// Bound read waits without retrying writes or allowing late responses to render.
+// Transport recovery applies only to these dashboard read requests.
+function dashboardRequest(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    let settled = false, attempts = 0;
+    const timers = [];
+    const finish = (handler, value) => {
+      if (settled) return;
+      settled = true;
+      timers.forEach(clearTimeout);
+      handler(value);
+    };
+    function send() {
+      if (settled) return;
+      attempts++;
+      console.info('[Dashboard request]', fn, 'attempt', attempts);
+      call(fn, ...args).then(value => finish(resolve, value), error => {
+        // Explicit server failures are actionable; do not mask them by retrying.
+        finish(reject, error);
+      });
+      if (attempts < 3) timers.push(setTimeout(send, 30000));
+    }
+    timers.push(setTimeout(() => finish(reject,
+      new Error(fn + ' did not return a response. Click Refresh to retry.')), 90000));
+    send();
+  });
+}
+function dashboardRead(promise) { return promise; }
+let salesDashboardComponentRequest = null;
+let salesDashboardComponentLoaded = false;
+// ── Load Sales Dashboard Component ──
+function loadSalesDashboardComponent() {
+  var placeholder = document.getElementById('sales-dashboard-placeholder');
+  if (!placeholder || salesDashboardComponentLoaded) return;
+  if (salesDashboardComponentRequest) return salesDashboardComponentRequest;
+  
+  // Show loading state
+  placeholder.innerHTML = '<div style="padding:40px;text-align:center;color:var(--gray-600);">Loading Sales Dashboard...</div>';
+  
+  salesDashboardComponentRequest = dashboardRead(API.includeSalesDashboard(), 'Sales Dashboard')
+    .then(function(html) {
+      placeholder.innerHTML = html;
+
+      // Scripts inserted via innerHTML do NOT execute automatically —
+      // the browser parses them into the DOM but treats them as inert.
+      // We must manually re-create and re-append each <script> tag so
+      // the browser actually runs it.
+      var oldScripts = placeholder.querySelectorAll('script');
+      oldScripts.forEach(function(oldScript) {
+        var newScript = document.createElement('script');
+        if (oldScript.src) {
+          newScript.src = oldScript.src;
+        } else {
+          newScript.textContent = oldScript.textContent;
+        }
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+      salesDashboardComponentLoaded = true;
+      // The dashboard script will now auto-initialize
+    })
+    .catch(function(error) {
+      placeholder.replaceChildren();
+      const message = document.createElement('p');
+      message.textContent = 'Unable to load Sales Dashboard: ' + error.message;
+      const retry = document.createElement('button');
+      retry.className = 'btn btn-primary';
+      retry.textContent = 'Retry Sales Dashboard';
+      retry.onclick = loadSalesDashboardComponent;
+      placeholder.append(message, retry);
+    }).finally(() => { salesDashboardComponentRequest = null; });
+  return salesDashboardComponentRequest;
+}
+
+// ── Commission Release Template component loader ──
+// CommissionReleaseTemplate.html (markup + styles + crt* script) is fetched
+// from the server on first visit to the tab and injected here, mirroring
+// loadSalesDashboardComponent() above.
+let crtTemplateLoaded = false;
+function loadCommissionReleaseTemplateComponent() {
+  var placeholder = document.getElementById('commission-release-placeholder');
+  if (!placeholder) return;
+
+  placeholder.innerHTML = '<p class="tbl-empty">Loading Commission Release Template…</p>';
+
+  // Safety net: google.script.run gives NO client-side error and hangs
+  // forever if the Apps Script project fails to compile (e.g. a syntax
+  // error in any .gs file) — this is the classic cause of a spinner that
+  // never resolves. Race the real call against a timeout so the user
+  // always sees something actionable instead of an infinite spinner.
+  var timeoutMs = 20000;
+  var timedOut = false;
+  var timeoutId = setTimeout(function() {
+    timedOut = true;
+    placeholder.innerHTML =
+      '<p style="color:red;padding:20px;">' +
+      'Commission Release Template is taking too long to load.<br><br>' +
+      'This usually means the Apps Script project has a syntax error in one ' +
+      'of its files (which silently blocks every google.script.run call), or ' +
+      'the deployment is stale. Open the Apps Script editor, run any function ' +
+      'manually to check for a compile error, and make sure the latest ' +
+      'deployment is active, then reload this page.' +
+      '</p>';
+  }, timeoutMs);
+
+  API.includeCommissionReleaseTemplate()
+    .then(function(html) {
+      if (timedOut) return; // timeout message already shown; don't overwrite silently
+      clearTimeout(timeoutId);
+      placeholder.innerHTML = html;
+
+      // Re-create <script> tags so the browser actually executes them
+      // (innerHTML-inserted scripts are inert otherwise).
+      var oldScripts = placeholder.querySelectorAll('script');
+      oldScripts.forEach(function(oldScript) {
+        var newScript = document.createElement('script');
+        if (oldScript.src) {
+          newScript.src = oldScript.src;
+        } else {
+          newScript.textContent = oldScript.textContent;
+        }
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+
+      crtTemplateLoaded = true;
+      // initCommissionReleaseTemplate() is defined inside the script we
+      // just injected, so it's only safe to call now that it's run.
+      if (typeof initCommissionReleaseTemplate === 'function') {
+        initCommissionReleaseTemplate();
+      }
+    })
+    .catch(function(error) {
+      if (timedOut) return;
+      clearTimeout(timeoutId);
+      placeholder.innerHTML = '<p style="color:red;padding:20px;">Error loading Commission Release Template: ' + error.message + '</p>';
+    });
+}
+
+// ── Milestone component loader ──
+// Milestone.html (the #page-milestone tab markup AND the #modal-milestone
+// modal, plus styles + all milestone* script) is fetched from the server
+// once and injected into the placeholder, mirroring
+// loadSalesDashboardComponent() / loadCommissionReleaseTemplateComponent()
+// above. Loaded eagerly at startup (not lazily) because loadMilestoneData()
+// and openMilestoneModal() — both defined inside Milestone.html — are called
+// from many places throughout this file (cash-advance handlers, edit/delete
+// flows, etc.), so the component needs to be ready before any of those run.
+// #page-milestone itself no longer exists as static markup in this file —
+// it's created fresh each time Milestone.html is injected below.
+let milestoneComponentLoaded = false;
+function loadMilestoneComponent() {
+  var placeholder = document.getElementById('milestone-component-placeholder');
+  if (!placeholder) return;
+
+  if (milestoneComponentLoaded) {
+    if (typeof loadMilestoneData === 'function') loadMilestoneData();
+    document.getElementById('btnf').textContent = document.getElementById('milestone-year').value || "Shhii";
+    return;
+  }
+
+  API.includeMilestone()
+    .then(function(html) {
+      placeholder.innerHTML = html;
+
+      // Re-create <script> tags so the browser actually executes them
+      // (innerHTML-inserted scripts are inert otherwise).
+      var oldScripts = placeholder.querySelectorAll('script');
+      oldScripts.forEach(function(oldScript) {
+        var newScript = document.createElement('script');
+        if (oldScript.src) {
+          newScript.src = oldScript.src;
+        } else {
+          newScript.textContent = oldScript.textContent;
+        }
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+
+      milestoneComponentLoaded = true;
+
+      // milestone-year didn't exist at page load (it's part of the
+      // injected markup), so it was skipped by initializeYearDropdowns().
+      // Populate it now that it's actually in the DOM.
+      populateYearDropdown('milestone-year');
+      const milestoneYear = document.getElementById('milestone-year');
+      const transactionYear = document.getElementById('sales-year')?.value ||
+        document.getElementById('comm-year')?.value;
+      if (milestoneYear && Array.from(milestoneYear.options).some(option =>
+        option.value === transactionYear
+      )) {
+        milestoneYear.value = transactionYear;
+      }
+
+      // #page-milestone now exists for the first time (it was injected as
+      // part of Milestone.html rather than being static markup in this
+      // file). If the user had already clicked the Milestone nav item
+      // before this fetch resolved, showPage() would have found nothing
+      // to activate — make sure the freshly-injected page is shown now.
+      var newPage = document.getElementById('page-milestone');
+      var milestoneNav = document.querySelector('.nav-item[onclick*="\'milestone\'"]');
+      if (newPage && milestoneNav && milestoneNav.classList.contains('active')) {
+        document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+        newPage.classList.add('active');
+      }
+
+      updateHorizontalScrollPins();
+
+      // loadMilestoneData() is defined inside the script we just injected,
+      // so it's only safe to call now that it's run.
+      if (typeof loadMilestoneData === 'function') {
+        loadMilestoneData();
+      }
+    })
+    .catch(function(error) {
+      placeholder.innerHTML = '<p style="color:red;padding:20px;">Error loading Milestone Scheduler: ' + error.message + '</p>';
+    });
+}
+
+// Update window.onload to include loading the sales dashboard
+// If you already have a window.onload, add this line to it:
+// loadSalesDashboardComponent();
+
+// Or if you want to keep it separate, add this:
+// Sales dashboard starts with the shared app initialization below.  
+
+// ── Sidebar Toggle ──
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.toggle('collapsed');
+  
+  // Save state to localStorage
+  const isCollapsed = sidebar.classList.contains('collapsed');
+  localStorage.setItem('sidebarCollapsed', isCollapsed);
+}
+
+// ── Restore Sidebar State ──
+function restoreSidebarState() {
+  const sidebar = document.getElementById('sidebar');
+  const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+  if (isCollapsed) {
+    sidebar.classList.add('collapsed');
+  }
+}
+
+// Call restore on page load
+window.addEventListener('DOMContentLoaded', function() {
+  restoreSidebarState();
+});
+
+// ── Global State ──
+let allAgents = [], allDevelopers = [];
+let currentSlipData = null;
+let currentSalesData = [];
+let currentCommissionsData = [];
+let currentMilestoneSaleData = null;
+
+// ── Init ──
+// (window.onload is assigned once, below — see "Complete Window Onload".
+// A duplicate assignment used to live here; it was silently overwritten by
+// that second one and never ran, so it's been removed rather than left as
+// dead/confusing code. Every call it made — initializeYearDropdowns(),
+// initializeDashboardYearSelector(), loadSales(), loadCommissions(),
+// loadDevelopers(), loadMilestoneComponent() — is already covered below.)
+
+
+
+// ── Complete Window Onload ──
+  function updateHorizontalScrollPins() {
+    const content = document.querySelector('.content');
+    if (!content) return;
+
+    const transform = 'translate3d(' + content.scrollLeft + 'px, 0, 0)';
+    const pinnedElements = content.getElementsByClassName('horizontal-scroll-pin');
+    for (let i = 0; i < pinnedElements.length; i++) {
+      if (pinnedElements[i].style.transform !== transform) {
+        pinnedElements[i].style.transform = transform;
+      }
+    }
+  }
+
+  function initializeHorizontalScrollPins() {
+    const content = document.querySelector('.content');
+    if (!content) return;
+
+    updateHorizontalScrollPins();
+    content.addEventListener('scroll', updateHorizontalScrollPins, { passive: true });
+  }
+
+  function initializeCmsApp() {
+    initializeHorizontalScrollPins();
+    initializeYearDropdowns();
+    initializeDashboardYearSelector();
+    initializeChatbotYearDropdown();
+    initializeChatbotWelcome();
+    // initializeDashboardYearSelector() loads the overview after it has
+    // populated and selected the year. Do not start a second request here:
+    // it can finish later and overwrite the selected year's dashboard.
+    loadSalesDashboardComponent();
+    restoreSidebarState();
+    initChatWidget();
+    
+    // Set default date for calculator
+    const calcDate = document.getElementById('calc-reservation-date');
+    if (calcDate) {
+      calcDate.value = new Date().toISOString().split('T')[0];
+  
+    setTimeout(() => {
+      const badge = document.getElementById('chatBadge');
+      if (badge) {
+        // Show badge if there are no messages yet
+        const messages = document.getElementById('chatMessages');
+        if (messages && messages.children.length === 0) {
+          badge.classList.remove('hidden');
+        }
+      }
+    }, 500);
+    }
+  }
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeCmsApp, { once: true });
+} else {
+  setTimeout(initializeCmsApp, 0);
+}
+
+// ── Initialize Year Dropdowns ──
+// function populateYearDropdown(selector) {
+//   const currentYear = new Date().getFullYear();
+//   const select = document.getElementById(selector);
+//   if (!select) return;
+
+//   select.innerHTML = '';
+//   for (let year = 2020; year <= currentYear; year++) {
+//     const option = document.createElement('option');
+//     option.value = year;
+//     option.textContent = year;
+//     if (year === 2026) option.selected = true;
+//     select.appendChild(option);
+//   }
+
+//   // Add change event listener to sync all dropdowns
+//   select.addEventListener('change', function() {
+//     const selectedYear = this.value;
+//     syncYearDropdowns(selectedYear);
+//   });
+// }
+
+function populateYearDropdown(selector) {
+  const currentYear = new Date().getFullYear();
+  const select = document.getElementById(selector);
+  if (!select) return;
+
+  select.innerHTML = '';
+
+  // NEW: All Year option
+  const allOption = document.createElement('option');
+  allOption.value = 'all';
+  allOption.textContent = '📊 All Year';
+  select.appendChild(allOption);
+
+  for (let year = 2020; year <= currentYear; year++) {
+    const option = document.createElement('option');
+    option.value = year;
+    option.textContent = year;
+    if (year === 2026) option.selected = true;
+    select.appendChild(option);
+  }
+
+  select.addEventListener('change', function() {
+    const selectedYear = this.value;
+    syncYearDropdowns(selectedYear);
+  });
+}
+
+function initializeYearDropdowns() {
+  const yearSelectors = ['sales-year', 'comm-year', 'milestone-year'];
+
+  for (let selector of yearSelectors) {
+    // milestone-year doesn't exist yet at this point — it lives inside
+    // Milestone.html and is only added to the DOM once loadMilestoneComponent()
+    // finishes its async fetch. populateYearDropdown() no-ops if the select
+    // isn't there; loadMilestoneComponent() calls it again once it is.
+    populateYearDropdown(selector);
+  }
+}
+
+// ── Year Dropdown Synchronization ──
+function syncYearDropdowns(selectedYear) {
+  // Update all year dropdowns to match
+  const yearSelectors = ['sales-year', 'comm-year', 'milestone-year'];
+  
+  for (let selector of yearSelectors) {
+    const select = document.getElementById(selector);
+    if (select && select.value !== selectedYear) {
+      select.value = selectedYear;
+    }
+  }
+  
+  if (document.getElementById('page-sales')?.classList.contains('active')) {
+    return loadSales();
+  }
+  if (document.getElementById('page-commissions')?.classList.contains('active')) {
+    return loadCommissions();
+  }
+  if (document.getElementById('page-milestone')?.classList.contains('active')) {
+    return loadMilestoneComponent();
+  }
+}
+
+// ── Navigation ──
+function showPage(id, el) {
+  if (id !== 'commission-release-history') stopCRHPolling();
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const targetPage = document.getElementById('page-' + id);
+  if (targetPage) targetPage.classList.add('active');
+  if (el) el.classList.add('active');
+
+  // Financial Statements is a parent menu with its own children (fs-general,
+  // fs-tax, fs-payroll, fs-legal, fs-proposals). Keep the parent row visually
+  // "active" and its children expanded whenever one of its pages is showing,
+  // matching how every other top-level nav-item highlights itself.
+  const fsParent = document.getElementById('fs-parent');
+  const fsChildren = document.getElementById('fs-children');
+  if (fsParent && fsChildren) {
+    const isFsPage = id.indexOf('fs-') === 0;
+    fsParent.classList.toggle('parent-active', isFsPage);
+    if (isFsPage) {
+      fsParent.classList.add('open');
+      fsChildren.classList.add('open');
+    }
+  }
+  
+  const titles = {
+  dashboard:'Dashboard Overview', 
+  sales:'Sales Records',
+  commissions:'Commission Register', 
+  milestone:'Commission Milestone Scheduler',
+  developers:'Developer Management',
+  calculator:'Commission Calculator',
+  'report-card':'Report Card',
+  'released-slips':'Released Commission Slips',
+  'commission-release':'Commission Release Template',
+  'commission-release-history':'Commission Release History',   // ← add this line
+  chatbot:'🤖 Commission Bot',
+  'fs-general':'Financial Statements — General Accounting',
+  'fs-tax':'Financial Statements — Tax Accounting',
+  'fs-payroll':'Financial Statements — Payroll Accounting',
+  'fs-net-income':'Financial Statements — Net Income & Expenses',
+  'fs-legal':'Financial Statements — Legal Documents',
+  'fs-proposals':'Financial Statements — Proposals & Invoices'
+};
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+  
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'sales') loadSales();
+  if (id === 'commissions') loadCommissions();
+  if (id === 'milestone') loadMilestoneComponent();
+  if (id === 'developers') loadDevelopers();
+  if (id === 'report-card') initReportCard();
+  if (id === 'released-slips') loadReleasedSlips();
+  if (id === 'commission-release') {
+    if (!crtTemplateLoaded) loadCommissionReleaseTemplateComponent();
+    else if (typeof initCommissionReleaseTemplate === 'function') initCommissionReleaseTemplate();
+  }
+  if (id === 'commission-release-history') {
+    loadCommissionReleaseHistory();
+    startCRHPolling();
+  }
+  // Financial Statements sub-pages — id doubles as the category key
+  // (fs-general -> 'general', fs-tax -> 'tax', etc.) used by
+  // getFinancialStatementsDocs() on the server.
+  if (id.indexOf('fs-') === 0) {
+    if (id === 'fs-net-income') loadFinancialNetIncomeExpenses();
+    else loadFinancialDocs(id.substring(3));
+  }
+  
+  // Focus chat input when chatbot tab is opened
+  if (id === 'chatbot') {
+    setTimeout(() => {
+      const input = document.getElementById('chat-input');
+      if (input) input.focus();
+    }, 300);
+  }
+}
+
+// ── Financial Statements: expand/collapse the parent menu ──
+// Mirrors the app's other nav-item interactions but this row toggles a
+// child list instead of navigating directly (the children navigate).
+function toggleFsMenu(el) {
+  const children = document.getElementById('fs-children');
+  if (!children) return;
+  const nowOpen = !children.classList.contains('open');
+  children.classList.toggle('open', nowOpen);
+  el.classList.toggle('open', nowOpen);
+}
+
+// ── Loading & Toast ──
+function showLoading(msg) {
+  document.getElementById('loading').classList.add('on');
+  document.getElementById('loading-text').textContent = msg || 'Processing…';
+}
+function hideLoading() { document.getElementById('loading').classList.remove('on'); }
+function toast(msg, type='') {
+  const t = document.getElementById('toaster');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  t.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function errorMessage(error) {
+  if (!error) return 'Unknown error';
+  if (error.message) return error.message;
+  if (error.name && error.stack) return error.name + ': ' + error.stack;
+  return String(error);
+}
+
+function setButtonBusy(button, busy, busyText) {
+  if (!button) return;
+  if (busy) {
+    if (!button.dataset.originalText) button.dataset.originalText = button.textContent;
+    button.textContent = busyText || 'Loading...';
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  } else {
+    button.textContent = button.dataset.originalText || button.textContent;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
+function enhanceStaticUx() {
+  document.querySelectorAll('.nav-item,.nav-parent').forEach(item => {
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+    item.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        item.click();
+      }
+    });
+  });
+  document.querySelectorAll('.tbl-wrap').forEach(wrap => {
+    wrap.setAttribute('tabindex', '0');
+    wrap.setAttribute('role', 'region');
+    if (!wrap.getAttribute('aria-label')) wrap.setAttribute('aria-label', 'Scrollable data table');
+  });
+}
+document.addEventListener('DOMContentLoaded', enhanceStaticUx);
+
+// ── GAS Caller ──
+function call(fn, ...args) {
+  return new Promise((res, rej) => {
+    google.script.run
+      .withSuccessHandler(res)
+      .withFailureHandler(rej)
+      [fn](...args);
+  });
+}
+
+// ── API Layer ──
+// Single consolidated entry point for every Code.gs (server-side) function
+// invoked from this client. Every google.script.run call in this file should
+// go through one of these API.xxx() methods instead of calling call(...) or
+// google.script.run directly, so the full client↔server contract lives in
+// one place. See the matching reference list at the top of Code.gs.
+const API = {
+  // -- Reads --
+  getAgents:            (...args) => call('getAgents', ...args),
+  getDevelopers:        (...args) => call('getDevelopers', ...args),
+  getSales:             (...args) => call('getSales', ...args),
+  getCommissions:       (...args) => call('getCommissions', ...args),
+  getCommissionRecipientSuggestions: (...args) => call('getCommissionRecipientSuggestions', ...args),
+  getAvailableYears:    (...args) => dashboardRequest('getAvailableYears', ...args),
+  getDashboardStats:    (...args) => dashboardRequest('getDashboardStats', ...args),
+  getDPReleaseAmounts:  (...args) => call('getDPReleaseAmounts', ...args),
+  getNames:             (...args) => call('getNames', ...args),
+  getReportData:        (...args) => call('getReportData', ...args),
+  getLeadingPriceRange: (...args) => call('getLeadingPriceRange', ...args),
+  includeSalesDashboard:(...args) => dashboardRequest('includeSalesDashboard', ...args),
+  includeCommissionReleaseTemplate: (...args) => call('includeCommissionReleaseTemplate', ...args),
+  includeMilestone: (...args) => call('includeMilestone', ...args),
+  getReleasedSlipDriveFiles: (...args) => call('getReleasedSlipDriveFiles', ...args),
+  getReleasedSlipDrivePdf: (...args) => call('getReleasedSlipDrivePdf', ...args),
+  getSavedCommissionSlipPdfBase64: (...args) => call('getSavedCommissionSlipPdfBase64', ...args),
+  getCommissionSlipPdfBase64ForRow: (...args) => call('getCommissionSlipPdfBase64ForRow', ...args),
+  getFinancialStatementsDocs: (...args) => call('getFinancialStatementsDocs', ...args), // defined in FinancialStatementsGS.gs
+  getFinancialStatementSheetData: (...args) => call('getFinancialStatementSheetData', ...args), // defined in FinancialStatementsGS.gs
+  getFinancialStatementNetIncomeExpenses: (...args) => call('getFinancialStatementNetIncomeExpenses', ...args), // defined in FinancialStatementsGS.gs
+
+  // -- Writes / actions --
+  initializeSaleIds:       (...args) => call('initializeSaleIds', ...args),
+  recordSale:               (...args) => call('recordSale', ...args),
+  addDeveloper:              (...args) => call('addDeveloper', ...args),
+  updateDeveloper:           (...args) => call('updateDeveloper', ...args),
+  deleteDeveloper:           (...args) => call('deleteDeveloper', ...args),
+  updateCashAdvance:         (...args) => call('updateCashAdvance', ...args),
+  updateCommissionRelease:   (...args) => call('updateCommissionRelease', ...args),
+  updateDPReleaseAmounts:    (...args) => call('updateDPReleaseAmounts', ...args),
+  updateLoanTakeoutAmount:   (...args) => call('updateLoanTakeoutAmount', ...args),
+  updateDPInstallment:       (...args) => call('updateDPInstallment', ...args),
+  updateMilestoneConfig:     (...args) => call('updateMilestoneConfig', ...args),
+  getMilestoneReleaseAdjustment: (...args) => call('getMilestoneReleaseAdjustment', ...args),
+  getMilestoneReleaseAdjustments: (...args) => call('getMilestoneReleaseAdjustments', ...args),
+  saveMilestoneReleaseAdjustment: (...args) => call('saveMilestoneReleaseAdjustment', ...args),
+  updateWholeCommissionRelease:   (...args) => call('updateWholeCommissionRelease', ...args),
+  updateCompanyCashAdvanceRelease:(...args) => call('updateCompanyCashAdvanceRelease', ...args),
+  releaseAllWholeCommission:      (...args) => call('releaseAllWholeCommission', ...args),
+  submitCommissionRelease:     (...args) => call('submitCommissionRelease', ...args),
+  getCommissionReleaseHistory: (...args) => call('getCommissionReleaseHistory', ...args),
+  getCommissionReleaseReport: (...args) => call('getCommissionReleaseReport', ...args),
+  getReleaseHistoryVersion: (...args) => call('getReleaseHistoryVersion', ...args),
+  getReleaseHistoryYears:      (...args) => call('getReleaseHistoryYears', ...args),
+  updateCommissionReleaseHistoryStatus: (...args) => call('updateCommissionReleaseHistoryStatus', ...args),
+  deleteCommissionReleaseHistoryRow: (...args) => call('deleteCommissionReleaseHistoryRow', ...args),
+  updateCommissionReleaseHistoryRow: (...args) => call('updateCommissionReleaseHistoryRow', ...args),
+  updateSaleStatus: (...args) => call('updateSaleStatus', ...args),
+  // -- Chatbot --
+  chatWithBot: (...args) => call('chatWithBot', ...args),
+
+  // NOTE: submitCommissionRelease is referenced in a comment (crtSubmitRelease)
+  // as a future hook point, but no matching Code.gs function exists yet.
+  // Add it here once the server-side function is implemented.
+};
+
+
+// ── Initialize Sale IDs for existing data ──
+async function initializeSaleIds() {
+  showLoading('Generating Sale IDs for existing data...');
+  try {
+    const result = await API.initializeSaleIds();
+    hideLoading();
+    toast(`✅ ${result.updatedCount} Sale IDs generated!`, 'success');
+    await loadSales();
+    await loadCommissions();
+    loadDashboard();
+  } catch(e) {
+    hideLoading();
+    toast('❌ ' + e.message, 'error');
+  }
+}
+
+// ── Load Data ──
+async function loadAgents() {
+  try {
+    const data = await API.getAgents();
+    allAgents = data || [];
+    return allAgents;
+  } catch(e) {
+    console.error('Error loading agents:', e);
+    allAgents = [];
+    return [];
+  }
+}
+
+
+        // ── Utility Functions ──
+        function fmt(v) {
+          const n = parseFloat(v) || 0;
+          // Round to 2 decimal places using proper rounding
+          const rounded = Math.round((n + Number.EPSILON) * 100) / 100;
+          return rounded.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function esc(s) {
+          if (s === null || s === undefined) return '';
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        // Strips thousands separators, currency/percent signs, and whitespace
+        // so amount columns match regardless of whether the user (or the
+        // table) writes the comma — "150000" still finds "₱150,000.00" and
+        // vice versa. Used as a fallback after the plain substring check.
+        function stripAmountFormatting(s) {
+          return s.replace(/[,%₱\s]/g, '');
+        }
+
+        function filterTable(tbodyId, term) {
+          const t = term.toLowerCase();
+          const tStripped = stripAmountFormatting(t);
+          document.querySelectorAll(`#${tbodyId} tr`).forEach(tr => {
+            const text = tr.textContent.toLowerCase();
+            const matches = text.includes(t) ||
+              (tStripped && stripAmountFormatting(text).includes(tStripped));
+            tr.style.display = matches ? '' : 'none';
+          });
+        }
+
+        function closeModal(id) {
+          document.getElementById(id).classList.remove('open');
+        }
+
+
+
+
+document.addEventListener('DOMContentLoaded', function() {
+  google.script.run
+    .withSuccessHandler(function(report) {
+      if (!report.allOk) {
+        console.warn('System check failed:', report);
+        // e.g. show a banner element you already have in the UI
+      }
+    })
+    .withFailureHandler(function(err) {
+      console.error('System check itself failed:', err);
+    })
+    .checkSystemPermissions();
+});
+
+
+// Isolated Developer Reports component: existing reports and data APIs are unchanged.
+let developerReportsLoading = false;
+function openDeveloperReports(nav) {
+  let page = document.getElementById('page-developer-reports');
+  if (page) {
+    showPage('developer-reports', nav);
+    document.getElementById('topbar-title').textContent = 'Developer Reports';
+    return;
+  }
+  if (developerReportsLoading) return;
+  developerReportsLoading = true;
+  google.script.run.withSuccessHandler(function(html) {
+    developerReportsLoading = false;
+    const holder = document.createElement('div');
+    document.getElementById('page-report-card').parentNode.appendChild(holder);
+    holder.innerHTML = html;
+    holder.querySelectorAll('script').forEach(function(old) {
+      const script = document.createElement('script');
+      script.textContent = old.textContent;
+      old.replaceWith(script);
+    });
+    openDeveloperReports(nav);
+  }).withFailureHandler(function(error) {
+    developerReportsLoading = false;
+    toast('Unable to open Developer Reports: ' + (error.message || error), 'error');
+  }).includeDeveloperReports();
+}
+</script>

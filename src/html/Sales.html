@@ -1,0 +1,442 @@
+      <!-- ══ Sales Tab ══ -->
+      <div id="page-sales" class="page">
+        <div class="section-header horizontal-scroll-pin">
+          <div>
+            <h2>Sales Records</h2>
+            <p>All property sales records</p>
+          </div>
+          <div class="year-selector">
+            <label>📅 Year:</label>
+            <select id="sales-year" onchange="loadSales()"></select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Sales Ledger</h3>
+            <div class="search-bar" style="width:240px;">
+              <span>🔍</span>
+              <input type="text" placeholder="Search sales…" oninput="filterTable('sales-body',this.value)"/>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reservation Date</th><th>Sales Agent</th><th>Developer</th><th>Project</th>
+                    <th>Unit ID</th><th>Buyer's Name</th><th>DP Term</th>
+                    <th>Active Sales Amt</th><th>Computed TSP</th><th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="sales-body">
+                  <tr><td colspan="10" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+<div class="modal-overlay" id="modal-sale">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📋 Record New Sale</h3>
+      <button class="modal-close" onclick="closeModal('modal-sale')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Reservation Date *</label>
+          <input type="date" id="sale-date" />
+        </div>
+        <div class="form-group">
+          <label>Sales Agent *</label>
+          <select id="sale-agent">
+            <option value="">Select agent…</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Developer *</label>
+          <select id="sale-dev" onchange="updateDeveloperRates()">
+            <option value="">Select developer…</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Project</label>
+          <input type="text" id="sale-project" readonly placeholder="Auto-filled" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Unit ID *</label>
+          <input type="text" id="sale-unit" placeholder="e.g., Unit 3B / Lot 12" />
+        </div>
+        <div class="form-group">
+          <label>Buyer's Name *</label>
+          <input type="text" id="sale-buyer" placeholder="Full name of buyer" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>DP Term *</label>
+          <input type="text" id="sale-term" placeholder="e.g., 12 Months, 24 Months, No Downpayment, Spot Downpayment" />
+        </div>
+        <div class="form-group">
+          <label>Active Sales Amount (₱) *</label>
+          <input type="text" id="sale-price" placeholder="0.00" oninput="formatPriceInput(this)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Computed TSP (₱) *</label>
+        <input type="text" id="sale-tsp" placeholder="0.00" oninput="computeCommissionPreview()" />
+      </div>
+      <div class="divider"></div>
+      <p style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:12px;">💡 Commission Preview</p>
+      <div class="form-row three">
+        <div class="form-group">
+          <label>Company Gross Comm</label>
+          <div class="computed" id="prev-company-gross">₱ 0.00</div>
+        </div>
+        <div class="form-group">
+          <label>Net VAT</label>
+          <div class="computed" id="prev-vat" style="color:var(--orange)">₱ 0.00</div>
+        </div>
+        <div class="form-group">
+          <label>Withholding Tax (Company)</label>
+          <div class="computed" id="prev-withholding" style="color:var(--orange)">₱ 0.00</div>
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="form-group">
+          <label>Agent Gross Comm</label>
+          <div class="computed" id="prev-agent-gross">₱ 0.00</div>
+        </div>
+        <div class="form-group">
+          <label>VAT Share (Agent)</label>
+          <div class="computed" id="prev-vat-share" style="color:var(--orange)">₱ 0.00</div>
+        </div>
+        <div class="form-group">
+          <label>Withholding Tax (Agent)</label>
+          <div class="computed" id="prev-agent-withholding" style="color:var(--orange)">₱ 0.00</div>
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="form-group">
+          <label>Agent Net Comm</label>
+          <div class="computed" id="prev-agent-net" style="color:var(--green)">₱ 0.00</div>
+        </div>
+        <div class="form-group">
+          <label>Company Net Comm</label>
+          <div class="computed" id="prev-company-net">₱ 0.00</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('modal-sale')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitSale()">✅ Record Sale</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+async function loadSales() {
+  try {
+    const year = document.getElementById('sales-year').value;
+    const data = await API.getSales(year);
+    currentSalesData = data;
+    renderSales(data);
+    return data;
+  } catch(e) {
+    console.error('Error loading sales:', e);
+    renderSales([]);
+  }
+}
+
+
+    // ── Render Functions ──
+function renderSales(data) {
+  const b = document.getElementById('sales-body');
+
+  const validSales = (data || []).filter(s =>
+    s &&
+    String(s['Reservation Date'] || '').trim() !== '' &&
+    String(s['Sales Agent'] || '').trim() !== ''
+  );
+
+  if (validSales.length === 0) {
+    b.innerHTML = '<tr><td colspan="10" class="tbl-empty">No sales recorded yet. Record your first sale!</td></tr>';
+    return;
+  }
+
+  b.innerHTML = validSales.map(s => `
+    <tr>
+      <td>${esc(s['Reservation Date'])}</td>
+      <td class="fw-bold">${esc(s['Sales Agent'])}</td>
+      <td>${esc(s['Developer'])}</td>
+      <td>${esc(s['Project'])}</td>
+      <td>${esc(s['Unit ID'])}</td>
+      <td>${esc(s["Buyer's Name"])}</td>
+      <td>${esc(s['DP Term'])}</td>
+      <td class="text-right">₱${fmt(s['ACTIVE SALES AMOUNT'])}</td>
+      <td class="text-right fw-bold">₱${fmt(s['Computed TSP'])}</td>
+      <td>${renderSalesStatusBadge(s['Commission Status'], s['Sale ID'])}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Click a status badge to change it ──
+const SALE_STATUS_OPTIONS = [
+  { value: 'ONGOING',   label: 'ONGOING' },
+  { value: 'FULL COMM', label: 'FULL COMM' },
+  { value: 'CANCELLED', label: 'CANCELLED' },
+  { value: '',          label: '— (none)' }
+];
+
+function editSaleStatus(badgeEl) {
+  const saleId = badgeEl.dataset.saleId;
+  const current = badgeEl.dataset.status || '';
+  const td = badgeEl.parentElement;
+
+  if (!saleId) {
+    toast('This sale has no Sale ID yet. Click "Generate Sale IDs" first.', 'error');
+    return;
+  }
+
+  const select = document.createElement('select');
+  select.className = 'status-select';
+  SALE_STATUS_OPTIONS.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o.value;
+    opt.textContent = o.label;
+    if (o.value === current) opt.selected = true;
+    select.appendChild(opt);
+  });
+
+  let saving = false;
+  const restore = (status) => { td.innerHTML = renderSalesStatusBadge(status, saleId); };
+
+  select.addEventListener('change', async () => {
+    const newStatus = select.value;
+    if (newStatus === current) { restore(current); return; }
+
+    saving = true;
+    select.disabled = true;
+    try {
+      const result = await API.updateSaleStatus(saleId, newStatus);
+      if (result && result.success) {
+        // keep local cache in sync
+        const rec = (currentSalesData || []).find(r => r['Sale ID'] === saleId);
+        if (rec) rec['Commission Status'] = newStatus;
+        restore(newStatus);
+        toast('✅ Status updated', 'success');
+
+        // Refresh Due Releases and the opened By Developer report.
+        if (typeof loadMilestoneData === 'function') {
+          try {
+            await loadMilestoneData();
+          } catch (refreshError) {
+            console.error('Milestone refresh failed:', refreshError);
+            toast(
+              'Status saved. Reload the milestone list to see the change.',
+              'error'
+            );
+          }
+        }
+
+        // keep the Commission Release Template list in sync
+        if (crtTemplateLoaded && typeof crtLoadSaleOptionsForYear === 'function') {
+          crtLoadSaleOptionsForYear({ keepSelection: true });
+        }
+      } else {
+        toast('❌ ' + ((result && result.error) || 'Update failed'), 'error');
+        restore(current);
+      }
+    } catch (e) {
+      toast('❌ ' + e.message, 'error');
+      restore(current);
+    }
+  });
+
+  // Clicked away without changing anything → go back to the badge
+  select.addEventListener('blur', () => { if (!saving) restore(current); });
+
+  td.innerHTML = '';
+  td.appendChild(select);
+  select.focus();
+}
+
+function renderSalesStatusBadge(status, saleId) {
+  const s = String(status || '').trim().toUpperCase();
+  let cls = 'status-none', label = '—';
+  if (s === 'ONGOING')        { cls = 'status-ongoing';   label = 'ONGOING'; }
+  else if (s === 'FULL COMM') { cls = 'status-full';      label = 'FULL COMM'; }
+  else if (s === 'CANCELLED') { cls = 'status-cancelled'; label = 'CANCELLED'; }
+
+  return `<span class="badge ${cls} status-clickable" title="Click to change status"
+            data-sale-id="${esc(saleId || '')}" data-status="${esc(s)}"
+            onclick="editSaleStatus(this)">${label}</span>`;
+}
+
+
+    
+
+
+
+        // ── Open Sale Modal ──
+        async function openSaleModal() {
+          await loadAgents();
+          await loadDevelopers();
+          
+          if (!allAgents || allAgents.length === 0) {
+            toast('⚠️ Please add agents first in the Agents sheet.', 'error');
+            return;
+          }
+          if (!allDevelopers || allDevelopers.length === 0) {
+            toast('⚠️ Please add developers first.', 'error');
+            return;
+          }
+          
+          const agentSel = document.getElementById('sale-agent');
+          agentSel.innerHTML = '<option value="">Select agent…</option>';
+          const activeAgents = allAgents.filter(a => a['Status'] === 'Active');
+          activeAgents.forEach(a => {
+            agentSel.innerHTML += `<option value="${esc(a['Agent ID'])}|${esc(a['Full Name'])}">${esc(a['Full Name'])}</option>`;
+          });
+          
+          const devSel = document.getElementById('sale-dev');
+          devSel.innerHTML = '<option value="">Select developer…</option>';
+          allDevelopers.forEach(d => {
+            devSel.innerHTML += `<option value="${esc(d['Developer ID'])}|${esc(d['Developer Name'])}|${esc(d['Project'])}|${d['Developer Comm Rate (%)']}|${d['Agent Comm Rate (%)']}|${d['VAT (%)']}|${d['Withholding Tax (%)']}">${esc(d['Developer Name'])}</option>`;
+          });
+          
+          document.getElementById('sale-date').value = new Date().toISOString().split('T')[0];
+          document.getElementById('sale-project').value = '';
+          document.getElementById('sale-unit').value = '';
+          document.getElementById('sale-buyer').value = '';
+          document.getElementById('sale-term').value = '';
+          document.getElementById('sale-price').value = '';
+          document.getElementById('sale-tsp').value = '';
+          
+          document.getElementById('modal-sale').classList.add('open');
+        }
+
+        function updateDeveloperRates() {
+          const val = document.getElementById('sale-dev').value;
+          if (val) {
+            const parts = val.split('|');
+            document.getElementById('sale-project').value = parts[2] || '';
+          }
+          computeCommissionPreview();
+        }
+
+        function formatPriceInput(input) {
+          let rawValue = input.value.replace(/,/g, '');
+          rawValue = rawValue.replace(/[^\d.]/g, '');
+          const parts = rawValue.split('.');
+          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          input.value = parts.join('.');
+          computeCommissionPreview();
+        }
+
+        function getNumericPrice(fieldId) {
+          const input = document.getElementById(fieldId);
+          if (!input || !input.value) return 0;
+          return parseFloat(input.value.replace(/,/g, '')) || 0;
+        }
+
+        function computeCommissionPreview() {
+          const tsp = getNumericPrice('sale-tsp');
+          const devVal = document.getElementById('sale-dev').value;
+          
+          if (!devVal || !tsp) {
+            document.getElementById('prev-company-gross').textContent = '₱ 0.00';
+            document.getElementById('prev-vat').textContent = '₱ 0.00';
+            document.getElementById('prev-withholding').textContent = '₱ 0.00';
+            document.getElementById('prev-agent-gross').textContent = '₱ 0.00';
+            document.getElementById('prev-vat-share').textContent = '₱ 0.00';
+            document.getElementById('prev-agent-withholding').textContent = '₱ 0.00';
+            document.getElementById('prev-agent-net').textContent = '₱ 0.00';
+            document.getElementById('prev-company-net').textContent = '₱ 0.00';
+            return;
+          }
+          
+          const parts = devVal.split('|');
+          const devCommRate = parseFloat(parts[3]) || 0;
+          const agentCommRate = parseFloat(parts[4]) || 0;
+          const vatRate = parseFloat(parts[5]) || 12;
+          const withholdingRate = parseFloat(parts[6]) || 5;
+          
+          const companyGross = tsp * devCommRate / 100;
+          const vatAmount = companyGross * vatRate / 100;
+          const withholdingAmount = companyGross * withholdingRate / 100;
+          const companyNet = companyGross - vatAmount - withholdingAmount;
+          const agentGross = tsp * agentCommRate / 100;
+          const vatShareAmount = agentGross * vatRate / 100;
+          const agentWithholding = agentGross * withholdingRate / 100;
+          const agentNet = agentGross - vatShareAmount - agentWithholding;
+          
+          document.getElementById('prev-company-gross').textContent = '₱ ' + fmt(companyGross);
+          document.getElementById('prev-vat').textContent = '₱ ' + fmt(vatAmount);
+          document.getElementById('prev-withholding').textContent = '₱ ' + fmt(withholdingAmount);
+          document.getElementById('prev-company-net').textContent = '₱ ' + fmt(companyNet);
+          document.getElementById('prev-agent-gross').textContent = '₱ ' + fmt(agentGross);
+          document.getElementById('prev-vat-share').textContent = '₱ ' + fmt(vatShareAmount);
+          document.getElementById('prev-agent-withholding').textContent = '₱ ' + fmt(agentWithholding);
+          document.getElementById('prev-agent-net').textContent = '₱ ' + fmt(agentNet);
+        }
+
+        // ── Submit Sale ──
+        async function submitSale() {
+          const date = document.getElementById('sale-date').value;
+          const agentVal = document.getElementById('sale-agent').value;
+          const devVal = document.getElementById('sale-dev').value;
+          const project = document.getElementById('sale-project').value;
+          const unit = document.getElementById('sale-unit').value;
+          const buyer = document.getElementById('sale-buyer').value;
+          const term = document.getElementById('sale-term').value;
+          const activeAmount = getNumericPrice('sale-price');
+          const tsp = getNumericPrice('sale-tsp');
+          
+          if (!date || !agentVal || !devVal || !unit || !buyer || !term || !activeAmount || !tsp) {
+            toast('⚠️ Please fill in all required fields.', 'error');
+            return;
+          }
+          
+          const [agentId, agentName] = agentVal.split('|');
+          const [developerId, developerName, projectName, devCommRate, agentCommRate, vatRate, withholdingRate] = devVal.split('|');
+          
+          showLoading('Recording sale...');
+          try {
+            await API.recordSale({
+              reservationDate: date,
+              agentId, agentName,
+              developerId, developerName,
+              project: project || projectName,
+              unitId: unit,
+              buyerName: buyer,
+              dpTerm: term,
+              activeSalesAmount: activeAmount,
+              computedTSP: tsp,
+              devCommRate: parseFloat(devCommRate),
+              agentCommRate: parseFloat(agentCommRate),
+              vatRate: parseFloat(vatRate),
+              withholdingRate: parseFloat(withholdingRate)
+            });
+            hideLoading();
+            closeModal('modal-sale');
+            toast('✅ Sale recorded successfully!', 'success');
+            await loadSales();
+            await loadCommissions();
+            loadDashboard();
+            loadMilestoneData();
+          } catch(e) {
+            hideLoading();
+            toast('❌ ' + e.message, 'error');
+          }
+        }
+
+</script>

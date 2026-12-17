@@ -1,0 +1,368 @@
+      <!-- ══ Developers Tab ══ -->
+      <div id="page-developers" class="page">
+        <div class="section-header horizontal-scroll-pin">
+          <div>
+            <h2>Developer Management</h2>
+            <p>Developer commission rates and tax configurations</p>
+          </div>
+          <button class="btn btn-primary" onclick="openDevModal()">➕ Add Developer</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Developer Directory</h3></div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Developer Name</th>
+                    <th>Dev Comm Rate (%)</th>
+                    <th>Agent Comm Rate (%)</th>
+                    <th>VAT (%)</th>
+                    <th>Withholding Tax (%)</th>
+                    <th>LMF (%)</th>
+                    <th>TIN</th>
+                    <th>Developer Address</th>
+                    <th>Milestone Ratio (DP:LTO)</th>
+                    <th>DP Term (Months)</th>
+                    <th>DP Release</th>
+                    <th>Actions</th>
+                  </tr>
+</thead>
+                <tbody id="devs-body">
+                  <tr><td colspan="12" class="tbl-empty">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+<div class="modal-overlay" id="modal-dev">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🏗️ Add Developer</h3>
+      <button class="modal-close" onclick="closeModal('modal-dev')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Developer Name *</label>
+        <input type="text" id="dev-name" placeholder="e.g., Ayala Land" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Developer Comm Rate (%) *</label>
+          <input type="number" id="dev-dev-rate" step="0.01" min="0" max="100" placeholder="e.g., 3.5" />
+        </div>
+        <div class="form-group">
+          <label>Agent Comm Rate (%) *</label>
+          <input type="number" id="dev-agent-rate" step="0.01" min="0" max="100" placeholder="e.g., 2.0" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>VAT (%) *</label>
+          <input type="number" id="dev-vat" step="0.01" min="0" max="100" placeholder="e.g., 12" />
+        </div>
+        <div class="form-group">
+          <label>Withholding Tax (%) *</label>
+          <input type="number" id="dev-withholding" step="0.01" min="0" max="100" placeholder="e.g., 5" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>LMF (%) *</label>
+          <input type="number" id="dev-lmf" step="0.01" min="0" max="100" placeholder="e.g., 1" />
+        </div>
+        <div class="form-group">
+          <label>TIN</label>
+          <input type="text" id="dev-tin" placeholder="e.g., 123-456-789-000" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Developer Address</label>
+        <input type="text" id="dev-address" placeholder="e.g., 123 Main St., City" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Milestone Ratio (DP:LTO)</label>
+          <input type="text" id="dev-milestone-ratio" placeholder="e.g., 70%:30%" />
+        </div>
+        <div class="form-group">
+          <label>DP Term (Months)</label>
+          <input type="number" id="dev-dp-term" step="1" min="0" placeholder="e.g., 24" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>DP Release</label>
+        <select id="dev-dp-release">
+          <option value="">— Select —</option>
+          <option value="Monthly">Monthly</option>
+          <option value="Quarterly">Quarterly</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('modal-dev')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitDeveloper()">✅ Add Developer</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+async function loadDevelopers() {
+  try {
+    const data = await API.getDevelopers();
+    allDevelopers = data || [];
+    renderDevelopers(allDevelopers);
+    return allDevelopers;
+  } catch(e) {
+    console.error('Error loading developers:', e);
+    allDevelopers = [];
+    return [];
+  }
+}
+
+
+function renderDevelopers(data) {
+  
+  // Only include rows that have a Developer Name
+  const validDevelopers = (data || []).filter(d => d &&
+    String(d['Developer Name'] || '').trim() !== ''
+  );
+
+  const b = document.getElementById('devs-body');
+
+  if (validDevelopers.length === 0) {
+    b.innerHTML =
+      '<tr><td colspan="12" class="tbl-empty">No developers yet. Add your first developer!</td></tr>';
+    return;
+  }
+
+  b.innerHTML = validDevelopers.map((d, index) => `
+    <tr data-dev-index="${index}">
+      <td><input type="text" class="dev-edit" data-field="Developer Name" value="${esc(d['Developer Name'])}" style="width:100%; border:1px solid transparent; background:transparent; padding:4px; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="number" step="0.01" class="dev-edit" data-field="Developer Comm Rate (%)" value="${d['Developer Comm Rate (%)']}" style="width:80px; border:1px solid transparent; background:transparent; padding:4px; text-align:right; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="number" step="0.01" class="dev-edit" data-field="Agent Comm Rate (%)" value="${d['Agent Comm Rate (%)']}" style="width:80px; border:1px solid transparent; background:transparent; padding:4px; text-align:right; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="number" step="0.01" class="dev-edit" data-field="VAT (%)" value="${d['VAT (%)']}" style="width:70px; border:1px solid transparent; background:transparent; padding:4px; text-align:right; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="number" step="0.01" class="dev-edit" data-field="Withholding Tax (%)" value="${d['Withholding Tax (%)']}" style="width:70px; border:1px solid transparent; background:transparent; padding:4px; text-align:right; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="number" step="0.01" class="dev-edit" data-field="LMF (%)" value="${d['LMF (%)']}" style="width:70px; border:1px solid transparent; background:transparent; padding:4px; text-align:right; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="text" class="dev-edit" data-field="TIN" value="${esc(d['TIN'] || '')}" style="width:120px; border:1px solid transparent; background:transparent; padding:4px; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="text" class="dev-edit" data-field="Developer Address" value="${esc(d['Developer Address'] || '')}" style="width:180px; border:1px solid transparent; background:transparent; padding:4px; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="text" class="dev-edit" data-field="Milestone Ratio (DP:LTO)" value="${esc(d['Milestone Ratio (DP:LTO)'] || '')}" placeholder="e.g., 70%:30%" style="width:100px; border:1px solid transparent; background:transparent; padding:4px; font-family:inherit; font-size:13px;" /></td>
+      <td><input type="number" step="1" min="0" class="dev-edit" data-field="DP Term (Months)" value="${esc(d['DP Term (Months)'] || '')}" style="width:80px; border:1px solid transparent; background:transparent; padding:4px; text-align:right; font-family:inherit; font-size:13px;" /></td>
+      <td>
+        <select class="dev-edit" data-field="DP Release Frequency" style="width:100px; border:1px solid transparent; background:transparent; padding:4px; font-family:inherit; font-size:13px;">
+          <option value="" ${!d['DP Release Frequency'] ? 'selected' : ''}>—</option>
+          <option value="Monthly" ${d['DP Release Frequency'] === 'Monthly' ? 'selected' : ''}>Monthly</option>
+          <option value="Quarterly" ${d['DP Release Frequency'] === 'Quarterly' ? 'selected' : ''}>Quarterly</option>
+        </select>
+      </td>
+      <td>
+        <button class="btn btn-sm btn-primary" onclick="saveDeveloperRow(this)" style="display:none;">💾 Save</button>
+        <button class="btn btn-sm btn-secondary" onclick="cancelDeveloperEdit(this)" style="display:none;">✕ Cancel</button>
+        <button class="btn btn-sm btn-outline" onclick="editDeveloperRow(this)">✏️ Modify</button>
+      </td>
+    </tr>
+  `).join('');
+  
+  // Add event listeners to inputs for focus
+  document.querySelectorAll('.dev-edit').forEach(input => {
+    input.addEventListener('focus', function() {
+      const row = this.closest('tr');
+      const saveBtn = row.querySelector('.btn-primary');
+      const cancelBtn = row.querySelector('.btn-secondary');
+      const editBtn = row.querySelector('.btn-outline');
+      if (saveBtn && saveBtn.style.display === 'none') {
+        // Store original values
+        row.dataset.originalValues = JSON.stringify(getRowData(row));
+      }
+    });
+  });
+}
+
+function editDeveloperRow(btn) {
+  const row = btn.closest('tr');
+  const inputs = row.querySelectorAll('.dev-edit');
+  const saveBtn = row.querySelector('.btn-primary');
+  const cancelBtn = row.querySelector('.btn-secondary');
+  const editBtn = row.querySelector('.btn-outline');
+  
+  // Store original values
+  row.dataset.originalValues = JSON.stringify(getRowData(row));
+  
+  // Make inputs editable
+  inputs.forEach(input => {
+    input.style.border = '1px solid var(--blue)';
+    input.style.background = '#ffffff';
+    input.disabled = false;
+  });
+  
+  // Show save/cancel, hide edit
+  saveBtn.style.display = 'inline-flex';
+  cancelBtn.style.display = 'inline-flex';
+  editBtn.style.display = 'none';
+  
+  // Focus first input
+  if (inputs.length > 0) inputs[0].focus();
+}
+
+function cancelDeveloperEdit(btn) {
+  const row = btn.closest('tr');
+  const inputs = row.querySelectorAll('.dev-edit');
+  const saveBtn = row.querySelector('.btn-primary');
+  const cancelBtn = row.querySelector('.btn-secondary');
+  const editBtn = row.querySelector('.btn-outline');
+  
+  // Restore original values
+  if (row.dataset.originalValues) {
+    const originalData = JSON.parse(row.dataset.originalValues);
+    inputs.forEach(input => {
+      if (originalData[input.dataset.field] !== undefined) {
+        input.value = originalData[input.dataset.field];
+      }
+    });
+  }
+  
+  // Reset inputs
+  inputs.forEach(input => {
+    input.style.border = '1px solid transparent';
+    input.style.background = 'transparent';
+    input.disabled = true;
+  });
+  
+  // Hide save/cancel, show edit
+  saveBtn.style.display = 'none';
+  cancelBtn.style.display = 'none';
+  editBtn.style.display = 'inline-flex';
+  
+  delete row.dataset.originalValues;
+}
+
+async function saveDeveloperRow(btn) {
+  const row = btn.closest('tr');
+  const inputs = row.querySelectorAll('.dev-edit');
+  const devName = inputs[0].value.trim();
+  
+  if (!devName) {
+    toast('Developer name is required', 'error');
+    return;
+  }
+  
+  // Get all field values
+  const data = getRowData(row);
+  
+  // Get the original developer name (for lookup)
+  let originalName = '';
+  if (row.dataset.originalValues) {
+    const originalData = JSON.parse(row.dataset.originalValues);
+    originalName = originalData['Developer Name'] || devName;
+  } else {
+    originalName = devName;
+  }
+  
+  showLoading('Saving developer...');
+  
+  try {
+    const result = await API.updateDeveloper({
+      originalName: originalName,
+      developerName: data['Developer Name'],
+      devCommRate: parseFloat(data['Developer Comm Rate (%)']) || 0,
+      agentCommRate: parseFloat(data['Agent Comm Rate (%)']) || 0,
+      vatRate: parseFloat(data['VAT (%)']) || 0,
+      withholdingRate: parseFloat(data['Withholding Tax (%)']) || 0,
+      lmfRate: parseFloat(data['LMF (%)']) || 0,
+      tin: data['TIN'] || '',
+      developerAddress: data['Developer Address'] || '',
+      milestoneRatio: data['Milestone Ratio (DP:LTO)'] || '',
+      dpTermMonths: data['DP Term (Months)'] ? parseInt(data['DP Term (Months)'], 10) : '',
+      dpReleaseFrequency: data['DP Release Frequency'] || ''
+    });
+    
+    hideLoading();
+    
+    if (result.success) {
+      toast('✅ Developer updated successfully!', 'success');
+      await loadDevelopers();
+      loadDashboard();
+    } else {
+      toast('❌ Error: ' + result.error, 'error');
+    }
+  } catch(e) {
+    hideLoading();
+    toast('❌ Error: ' + e.message, 'error');
+  }
+}
+
+// Helper function to get row data
+function getRowData(row) {
+  const inputs = row.querySelectorAll('.dev-edit');
+  const data = {};
+  inputs.forEach(input => {
+    data[input.dataset.field] = input.value;
+  });
+  return data;
+}
+
+
+// ── Submit Developer ──
+async function submitDeveloper() {
+  const devName = document.getElementById('dev-name').value;
+  const devRate = document.getElementById('dev-dev-rate').value;
+  const agentRate = document.getElementById('dev-agent-rate').value;
+  const vat = document.getElementById('dev-vat').value;
+  const withholding = document.getElementById('dev-withholding').value;
+  const lmf = document.getElementById('dev-lmf').value;
+  const tin = document.getElementById('dev-tin').value;
+  const address = document.getElementById('dev-address').value;
+  const milestoneRatio = document.getElementById('dev-milestone-ratio').value;
+  const dpTermMonths = document.getElementById('dev-dp-term').value;
+  const dpReleaseFrequency = document.getElementById('dev-dp-release').value;
+  
+  if (!devName || !devRate || !agentRate || !vat || !withholding || !lmf) {
+    toast('⚠️ Please fill in all required fields.', 'error');
+    return;
+  }
+  
+  showLoading('Adding developer...');
+  try {
+    await API.addDeveloper({
+      developerName: devName,
+      devCommRate: parseFloat(devRate),
+      agentCommRate: parseFloat(agentRate),
+      vatRate: parseFloat(vat),
+      withholdingRate: parseFloat(withholding),
+      lmfRate: parseFloat(lmf),
+      tin: tin || '',
+      address: address || '',
+      milestoneRatio: milestoneRatio || '',
+      dpTermMonths: dpTermMonths ? parseInt(dpTermMonths, 10) : '',
+      dpReleaseFrequency: dpReleaseFrequency || ''
+    });
+    hideLoading();
+    closeModal('modal-dev');
+    toast('✅ Developer added!', 'success');
+    await loadDevelopers();
+  } catch(e) {
+    hideLoading();
+    toast('❌ ' + e.message, 'error');
+  }
+}
+
+        async function deleteDeveloper(devName) {
+          if (!confirm('Delete this developer? This will affect all associated sales.')) return;
+          showLoading('Deleting developer...');
+          try {
+            await API.deleteDeveloper(devName);
+            hideLoading();
+            toast('✅ Developer deleted.', 'success');
+            await loadDevelopers();
+            loadDashboard();
+          } catch(e) {
+            hideLoading();
+            toast('❌ ' + e.message, 'error');
+          }
+        }
+
+</script>

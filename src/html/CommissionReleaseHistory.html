@@ -1,0 +1,1337 @@
+<!-- ══ Commission Release History ══ -->
+<div id="page-commission-release-history" class="page">
+  <div class="section-header horizontal-scroll-pin">
+    <div>
+      <h2>Commission Release History</h2>
+      <p>Log of every commission release submitted from the Release Template</p>
+    </div>
+    <div class="section-header-actions">
+      <div class="year-selector">
+        <label>📅 Year:</label>
+        <select id="crh-year" onchange="loadCommissionReleaseHistory()"></select>
+      </div>
+      <button class="btn btn-primary" onclick="openReleaseReport()">Generate Report</button>
+    </div>
+  </div>
+  <!-- Email Open Tracking (now a standalone card above the Release Log) -->
+  <div class="card crh-email-tracking-card horizontal-scroll-pin">
+    <div class="card-body">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 28px;">
+        <div style="font-size:14px;font-weight:800;color:var(--blue);">📧 Email Open Tracking</div>
+
+        <div style="display:flex;align-items:baseline;gap:8px;" title="Commission emails sent">
+          <span style="font-size:12.5px;font-weight:600;color:var(--gray-600);">Emailed</span>
+          <span id="crh-stat-releases" style="font-size:18px;font-weight:800;">—</span>
+        </div>
+
+        <div style="display:flex;align-items:baseline;gap:8px;" title="SA / SM / OM / Cofounders / Founder">
+          <span style="font-size:12.5px;font-weight:600;color:var(--gray-600);">Recipients <span style="font-size:11px;font-weight:500;">(SA, SM, OM, Cofounders, Founder)</span></span>
+          <span id="crh-stat-recipients" style="font-size:18px;font-weight:800;">—</span>
+        </div>
+
+        <div style="display:flex;align-items:baseline;gap:8px;" title="Recipients who opened">
+          <span style="font-size:12.5px;font-weight:600;color:var(--gray-600);">Opened</span>
+          <span id="crh-stat-opened" style="font-size:18px;font-weight:800;color:var(--green);">—</span>
+        </div>
+
+        <div style="display:flex;align-items:baseline;gap:8px;" title="Opened ÷ recipients">
+          <span style="font-size:12.5px;font-weight:600;color:var(--gray-600);">Open Rate</span>
+          <span id="crh-stat-rate" style="font-size:18px;font-weight:800;color:var(--orange);">—</span>
+        </div>
+
+        <span style="font-size:14px;color:var(--gray-400);cursor:help;"
+              title="Opened = tracking pixel detected. It can undercount (images blocked, privacy features), so no open yet does not mean it wasn't read.">ⓘ</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="crh-toolbar">
+      <h3>Release Log</h3>
+      <div class="search-bar">
+        <span>🔍</span>
+        <input
+          type="text"
+          id="crh-search"
+          aria-label="Search commission release history"
+          placeholder="Search release history…"
+          oninput="if (!document.getElementById('crh-load-status')) filterTable('crh-body', this.value)"
+        />
+      </div>
+    </div>
+    <div class="card-body no-pad">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <!-- <th>Exp. Date</th> -->
+              <th>Release Date</th>
+              <th>Reservation Date</th>
+              <th>Voucher No.</th>
+              <th>Sale ID</th>
+              <th>Sales Agent</th>
+              <th>Developer</th>
+              <th>Unit ID</th>
+              <th>Override</th>
+              <th>SA Net Released</th>
+              <th>Others Net Released</th>
+              <th>Total Net Released</th>
+              <th>Acknowledged</th>
+              <th>Opened</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="crh-body">
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modals -->
+<div class="modal-overlay" id="modal-release-report" role="dialog" aria-modal="true"
+  aria-labelledby="release-report-title">
+  <div class="modal" style="width:1100px;max-width:96vw;">
+    <div class="modal-head">
+      <h3 id="release-report-title">Released Commission Report</h3>
+      <button class="modal-close" aria-label="Close report" onclick="closeModal('modal-release-report')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>Released records only, across all years. Date range uses the release date and includes both dates.</p>
+      <div class="form-row" style="margin-top:16px;">
+        <div class="form-group"><label for="release-report-start">From</label><input type="date" id="release-report-start" onchange="invalidateReleaseReport()">
+        </div>
+        <div class="form-group"><label for="release-report-end">To</label><input type="date" id="release-report-end" onchange="invalidateReleaseReport()">
+        </div>
+      </div>
+      <button id="release-report-generate" class="btn btn-primary" onclick="generateReleaseReport()">Generate Report</button>
+      <div id="release-report-output" aria-live="polite" style="margin-top:20px;">Select dates and generate a report.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="release-report-download" class="btn btn-primary" disabled onclick="downloadReleaseReport()">Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-ack-details">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h3>✅ Acknowledgement Status</h3>
+      <button class="modal-close" onclick="closeModal('modal-ack-details')">✕</button>
+    </div>
+    <div class="modal-body" id="ack-modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('modal-ack-details')">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  async function ensureCRHYearDropdown() {
+  const sel = document.getElementById('crh-year');
+  if (!sel || sel.dataset.initialized) return;
+
+  const currentYear = String(new Date().getFullYear());
+  let years = [];
+
+  try {
+    if (typeof API.getReleaseHistoryYears === 'function') {
+      const res = await API.getReleaseHistoryYears();
+      if (Array.isArray(res) && res.length > 0) {
+        years = res.map(String);
+      }
+    }
+  } catch (e) {
+    console.warn('[CRH] Failed to fetch release history years, using fallback range:', e);
+  }
+
+  if (years.length === 0) {
+    for (let y = Number(currentYear); y >= 2020; y--) {
+      years.push(String(y));
+    }
+  }
+
+  sel.innerHTML = '<option value="all">All Years</option>';
+  years.forEach(year => {
+    const opt = document.createElement('option');
+    opt.value = year;
+    opt.textContent = year;
+    sel.appendChild(opt);
+  });
+
+  sel.value = years.includes(currentYear) ? currentYear : 'all';
+  sel.dataset.initialized = '1';
+}
+
+let crhSalesByYear = {};              // replaces crhSalesCache
+
+let crhVersion = null;
+let crhPollTimer = null;
+let crhPolling = false;
+let crhRequestId = 0;
+let crhForegroundLoading = false;
+
+async function loadCommissionReleaseHistory(opts) {
+  const silent = !!(opts && opts.silent);
+  if (silent && crhForegroundLoading) return;
+
+  const requestId = silent ? crhRequestId : ++crhRequestId;
+  const body = document.getElementById('crh-body');
+  let status;
+
+  if (!silent) {
+    crhForegroundLoading = true;
+    body.setAttribute('aria-busy', 'true');
+    body.innerHTML = '<tr><td colspan="16" class="tbl-empty">' +
+      '<span id="crh-load-status" role="status">Loading commission releases…</span>' +
+      '</td></tr>';
+    status = document.getElementById('crh-load-status');
+    const s = document.getElementById('crh-search');
+    if (s) s.value = '';
+  }
+
+  try {
+    await ensureCRHYearDropdown();
+    const year = document.getElementById('crh-year')?.value || 'all';
+
+    // 1. Release history
+    const rawHistory = await API.getCommissionReleaseHistory(year, true);
+    if (requestId !== crhRequestId) return;
+
+    const history = Array.isArray(rawHistory) ? rawHistory : [];
+    renderCommissionReleaseHistory(history);   // show every row right away
+    if (history.length === 0) return history;
+
+    // 2. Load only the Sales tabs these releases refer to
+    const thisYear = new Date().getFullYear();
+    const neededYears = [...new Set(
+      history
+        .map(r => parseInt(r['Sale Year'], 10))
+        .filter(y => y >= CRH_FIRST_SALES_YEAR && y <= thisYear)
+    )];
+
+    await Promise.all(
+      neededYears.filter(y => !crhSalesByYear[y]).map(async y => {
+        try {
+          const sales = await API.getSales(y);
+          if (Array.isArray(sales)) crhSalesByYear[y] = sales;
+          else console.warn('[CRH] Sales ' + y + ' returned non-array:', sales);
+        } catch (err) {
+          console.warn('[CRH] Could not load Sales ' + y + ':', err);
+        }
+      })
+    );
+    if (requestId !== crhRequestId) return;
+
+    // 3. Match each release to its own year's tab
+    const norm = v => String(v || '').trim().toLowerCase();
+    const enrichedHistory = history.map(release => {
+      const yearSales = crhSalesByYear[parseInt(release['Sale Year'], 10)] || [];
+      const id = norm(release['Sale ID']);
+
+      let matches = yearSales.filter(s =>
+        norm(s['Sale ID']) === id &&
+        norm(s['Sales Agent']) === norm(release['Sales Agent']) &&
+        norm(s['Developer']) === norm(release['Developer'])
+      );
+      if (matches.length === 0) {
+        matches = yearSales.filter(s => norm(s['Sale ID']) === id);
+      }
+
+      return {
+        ...release,
+        'Reservation Date': (matches[0] && matches[0]['Reservation Date']) ||
+                            release['Reservation Date'] || ''
+      };
+    });
+
+    if (requestId !== crhRequestId) return;
+    renderCommissionReleaseHistory(enrichedHistory);
+    return enrichedHistory;
+
+  } catch (e) {
+    console.error('Error loading commission release history:', e);
+    if (requestId === crhRequestId && !silent && status) {
+      status.textContent = 'Unable to load commission releases. ';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn btn-outline';
+      retry.textContent = 'Retry';
+      retry.onclick = () => loadCommissionReleaseHistory();
+      status.appendChild(retry);
+    }
+    return [];
+  } finally {
+    if (requestId === crhRequestId && !silent) {
+      crhForegroundLoading = false;
+      body.removeAttribute('aria-busy');
+    }
+  }
+}
+
+async function startCRHPolling() {
+  stopCRHPolling();
+
+  try {
+    crhVersion = await API.getReleaseHistoryVersion();
+  } catch (e) {
+    crhVersion = null;
+  }
+
+  crhPollTimer = setInterval(pollCRH, 8000);
+}
+
+function stopCRHPolling() {
+  if (crhPollTimer) clearInterval(crhPollTimer);
+  crhPollTimer = null;
+}
+
+async function pollCRH() {
+  if (document.hidden || crhPolling || crhForegroundLoading) return;
+
+  // Don't refresh while a Status button is mid-save; retry next tick.
+  if (document.querySelector('#crh-body button:disabled')) return;
+
+  crhPolling = true;
+
+  try {
+    const v = await API.getReleaseHistoryVersion();
+
+    if (crhVersion === null) {
+      crhVersion = v;
+      return;
+    }
+
+    if (v !== crhVersion) {
+      crhVersion = v;
+      await loadCommissionReleaseHistory({ silent: true });
+      refreshAckModalIfOpen();
+    }
+  } catch (e) {
+    /* ignore, try again next tick */
+  } finally {
+    crhPolling = false;
+  }
+}
+
+// Instantly catch up when the user returns to this browser tab.
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && crhPollTimer) pollCRH();
+});
+
+// Cache the last-rendered rows so the modal can look them up by Row Number
+let currentCRHDataCache = [];
+
+let releaseReportSnapshot = null;
+let releaseReportRequest = 0;
+function invalidateReleaseReport() {
+  releaseReportRequest++;
+  releaseReportSnapshot = null;
+  document.getElementById('release-report-download').disabled = true;
+  document.getElementById('release-report-generate').disabled = false;
+  document.getElementById('release-report-output').textContent = 'Select dates and generate a report.';
+}
+function openReleaseReport() {
+  const today = new Date();
+  const localDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('release-report-start').value = localDate(new Date(today.getFullYear(), today.getMonth(), 1));
+  document.getElementById('release-report-end').value = localDate(today);
+  invalidateReleaseReport();
+  document.getElementById('modal-release-report').classList.add('open');
+  document.getElementById('release-report-start').focus();
+}
+const releaseReportRole = role => ({SA:'Sales Agent', SM:'Sales Manager', OM:'Operations Manager', COFOUNDER:'Cofounder', FOUNDER:'Founder', FUNDS:'Funds'}[String(role).trim().toUpperCase()] || role);
+async function generateReleaseReport() {
+  invalidateReleaseReport();
+  const start = document.getElementById('release-report-start').value;
+  const end = document.getElementById('release-report-end').value;
+  const output = document.getElementById('release-report-output');
+  if (!start || !end || start > end) {
+    output.textContent = 'Select valid dates with From on or before To.';
+    return;
+  }
+  const request = releaseReportRequest;
+  document.getElementById('release-report-generate').disabled = true;
+  output.textContent = 'Generating report…';
+  try {
+    const report = await API.getCommissionReleaseReport(start, end);
+    if (request !== releaseReportRequest) return;
+    releaseReportSnapshot = report;
+    output.innerHTML = `<p><strong>${esc(start)} to ${esc(end)}</strong> · ${report.entries.length} releases</p>
+      <p><strong>Selected range: ₱${fmt(report.total)}</strong> &nbsp; | &nbsp; <strong>All-time released: ₱${fmt(report.allTotal)}</strong></p>
+      ${report.invalidDates ? `<p>${report.invalidDates} released records have missing/invalid dates. Included in all-time total only.</p>` : ''}
+      <div class="tbl-wrap"><table><thead><tr><th>Release Date</th><th>Voucher / Sale</th><th>Sales Agent / Property</th><th>Roles / Recipients / Net Released</th><th>Total Net Released</th></tr></thead><tbody>
+      ${report.entries.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.voucher)}<br>${esc(r.sale)}</td><td>${esc(r.agent)}<br>${esc(r.developer)}<br>${esc(r.unit)}</td><td>${r.roles.map(l => `${esc(releaseReportRole(l.role))}${l.name ? ' — ' + esc(l.name) : ''}: ₱${fmt(l.net)}`).join('<br>')}${r.note ? `<br><em>${esc(r.note)}</em>` : ''}</td><td>₱${fmt(r.total)}</td></tr>`).join('') || '<tr><td colspan="5">No released commissions in this date range.</td></tr>'}
+      <tr style="background:#26ed9b;color:#fff;font-weight:700;">
+        <td colspan="4">SELECTED RANGE TOTAL</td>
+        <td>₱${fmt(report.total)}</td>
+      </tr>
+      </tbody></table></div>`;
+    document.getElementById('release-report-download').disabled = false;
+  } catch (e) {
+    if (request === releaseReportRequest) output.textContent = 'Unable to generate report: ' + e.message;
+  } finally {
+    if (request === releaseReportRequest) document.getElementById('release-report-generate').disabled = false;
+  }
+}
+
+async function downloadReleaseReport() {
+  const report = releaseReportSnapshot;
+  if (!report) return;
+
+  try {
+    const doc = new window.jspdf.jsPDF('l', 'mm', 'a4');
+
+    const blue = [6, 57, 156];       // #06399C
+    const green = [4, 99, 60];      // #04633C
+    const orange = [253, 149, 50];  // #fd9532
+    const purple = [63, 7, 113];    // #3f0771
+    const navy = [9, 8, 109];       // #09086d
+    const ink = [1, 49, 49];        // #013131
+    const accent = [255, 99, 6];    // #ff6306
+    const muted = [100, 112, 130];
+
+    const logo = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(
+        new Error('Unable to load the report logo. Please try again.')
+      );
+
+      image.src =
+        'https:' + String.fromCharCode(47, 47) +
+        'i.imgur.com/TcCQCER.png';
+    });
+
+    const margin = 15;
+    const width = 267;
+    const bottom = 190;
+    const widths = [23, 39, 53, 90, 30, 32];
+
+    const headings = [
+      'RELEASE DATE',
+      'VOUCHER / SALE',
+      'AGENT / PROPERTY',
+      'ROLE / RECIPIENT / PARTICULAR',
+      'ROLE NET (PHP)',
+      'TOTAL (PHP)'
+    ];
+
+    let y;
+
+    const money = value =>
+      Number(value || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+    const date = value => {
+      const parts = String(value).split('-');
+
+      return parts.length === 3
+        ? parts[1] + '/' + parts[2] + '/' + parts[0]
+        : value;
+    };
+
+    const rangeDate = value => {
+      const [year, month, day] = String(value).split('-').map(Number);
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+
+      return months[month - 1] + ' ' + day + ', ' + year;
+    };
+
+    function font(size, bold = false, color = ink) {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.setFontSize(size);
+      doc.setTextColor(...color);
+    }
+
+    function header(first) {
+      // Light background for the green and blue company name.
+      doc.setFillColor(248, 250, 249);
+      doc.rect(0, 0, 297, 28, 'F');
+
+      const logoBox = 20;
+      const scale = Math.min(
+        logoBox / logo.naturalWidth,
+        logoBox / logo.naturalHeight
+      );
+      const logoWidth = logo.naturalWidth * scale;
+      const logoHeight = logo.naturalHeight * scale;
+
+      doc.addImage(
+        logo,
+        'PNG',
+        margin,
+        (28 - logoHeight) / 2,
+        logoWidth,
+        logoHeight
+      );
+
+      // Company name on one line.
+      let brandX = margin + 24;
+
+      font(18, true, green);
+      doc.text('Inner ', brandX, 15);
+      brandX += doc.getTextWidth('Inner ');
+
+      font(18, true, blue);
+      doc.text('SPARC ', brandX, 15);
+      brandX += doc.getTextWidth('SPARC ');
+
+      font(18, true, ink);
+      doc.text('Realty Corporation', brandX, 15);
+
+      font(12, true, navy);
+      doc.text(
+        'Released Commission Report',
+        282,
+        12,
+        { align: 'right' }
+      );
+
+      font(12, true, purple);
+      doc.text(
+        rangeDate(report.start) + ' - ' + rangeDate(report.end),
+        282,
+        20,
+        { align: 'right' }
+      );
+
+      // Brand-color divider.
+      doc.setFillColor(...green);
+      doc.rect(0, 27, 99, 1, 'F');
+
+      doc.setFillColor(...blue);
+      doc.rect(99, 27, 99, 1, 'F');
+
+      doc.setFillColor(...accent);
+      doc.rect(198, 27, 99, 1, 'F');
+
+      y = 36;
+
+      if (first) {
+        const cards = [
+          ['SELECTED RANGE', 'PHP ' + money(report.total)],
+          ['ALL-TIME RELEASED', 'PHP ' + money(report.allTotal)],
+          ['RELEASED RECORDS IN RANGE', String(report.entries.length)]
+        ];
+
+        cards.forEach((card, i) => {
+          const x = margin + i * 91;
+          const cardColor = [green, blue, purple][i];
+
+          doc.setFillColor(242, 244, 251);
+          doc.roundedRect(x, y, 85, 23, 2, 2, 'F');
+
+          doc.setFillColor(...cardColor);
+          doc.rect(x, y, 85, 1, 'F');
+
+          font(8, true, muted);
+          doc.text(card[0], x + 5, y + 7);
+
+          font(16, true, cardColor);
+          doc.text(card[1], x + 5, y + 17);
+        });
+
+        y += 31;
+        font(8, false, muted);
+
+        doc.text(
+          'Released records only. All-time total covers every year. Currency: Philippine peso (PHP).',
+          margin,
+          y
+        );
+
+        y += 7;
+
+        if (report.invalidDates) {
+          const note = doc.splitTextToSize(
+            report.invalidDates +
+              ' records have missing/invalid release dates and are included in the all-time total only.',
+            width
+          );
+
+          doc.text(note, margin, y);
+          y += note.length * 4 + 4;
+        }
+      }
+
+      tableHeader();
+    }
+
+    function tableHeader() {
+      doc.setFillColor(...navy);
+      doc.rect(margin, y, width, 10, 'F');
+
+      let x = margin;
+
+      headings.forEach((label, i) => {
+        font(7, true, i === 5 ? orange : [255, 255, 255]);
+
+        doc.text(
+          label,
+          i >= 4 ? x + widths[i] - 3 : x + 3,
+          y + 6.3,
+          { align: i >= 4 ? 'right' : 'left' }
+        );
+
+        x += widths[i];
+      });
+
+      y += 10;
+    }
+
+    function nextPage() {
+      doc.addPage();
+      header(false);
+    }
+
+    function wrap(value, column) {
+      font(8);
+
+      return doc.splitTextToSize(
+        String(value || '-'),
+        widths[column] - 6
+      );
+    }
+
+    function row(cells, index, summary = false) {
+      const count = Math.max(...cells.map(c => c.length), 1);
+      const lineHeight = 4.2;
+      const height = count * lineHeight + 6;
+
+      // Keep ordinary rows together.
+      if (height <= 110 && y + height > bottom) {
+        nextPage();
+      }
+
+      let offset = 0;
+
+      while (offset < count) {
+        let available = Math.floor((bottom - y - 6) / lineHeight);
+
+        if (available < 1) {
+          nextPage();
+          available = Math.floor((bottom - y - 6) / lineHeight);
+        }
+
+        const take = Math.min(count - offset, available);
+        const h = take * lineHeight + 6;
+
+        doc.setFillColor(
+          ...(summary
+            ? [228, 239, 233]
+            : index % 2
+              ? [244, 246, 251]
+              : [255, 255, 255])
+        );
+
+        doc.rect(margin, y, width, h, 'F');
+
+        let x = margin;
+
+        cells.forEach((lines, col) => {
+          font(
+            8,
+            summary || col === 5,
+            summary || col === 5 ? green : ink
+          );
+
+          lines.slice(offset, offset + take).forEach((line, j) => {
+            doc.text(
+              line,
+              col >= 4 ? x + widths[col] - 3 : x + 3,
+              y + 5 + j * lineHeight,
+              { align: col >= 4 ? 'right' : 'left' }
+            );
+          });
+
+          x += widths[col];
+        });
+
+        doc.setDrawColor(221, 226, 236);
+        doc.setLineWidth(0.2);
+        doc.line(margin, y + h, margin + width, y + h);
+
+        y += h;
+        offset += take;
+
+        if (offset < count) nextPage();
+      }
+    }
+
+    header(true);
+
+    report.entries.forEach((r, index) => {
+      const roleLines = [];
+      const amountLines = [];
+
+      r.roles.forEach(l => {
+        const label = wrap(
+          releaseReportRole(l.role) + (l.name ? ' - ' + l.name : '') + (l.particulars ? ' - ' + l.particulars : ''),
+          3
+        );
+        const amounts = wrap(money(l.net), 4);
+        const n = Math.max(label.length, amounts.length);
+
+        for (let i = 0; i < n; i++) {
+          roleLines.push(label[i] || '');
+          amountLines.push(amounts[i] || '');
+        }
+      });
+
+      if (r.note) {
+        const notes = wrap(r.note, 3);
+        roleLines.push(...notes);
+        amountLines.push(...notes.map(() => ''));
+      }
+
+      row([
+        wrap(date(r.date), 0),
+        [...wrap(r.voucher, 1), ...wrap(r.sale, 1)],
+        [
+          ...wrap(r.agent, 2),
+          ...wrap(r.developer, 2),
+          ...wrap('Unit: ' + (r.unit || '-'), 2)
+        ],
+        roleLines.length ? roleLines : ['Role breakdown unavailable'],
+        amountLines,
+        wrap(money(r.total), 5)
+      ], index);
+    });
+
+    if (!report.entries.length) {
+      row([
+        ['No releases'],
+        [],
+        [],
+        ['No released commissions in this date range.'],
+        [],
+        []
+      ], 0);
+    }
+
+    // Total of released commissions within the selected dates.
+    row([
+      [],
+      [],
+      [],
+      ['SELECTED RANGE TOTAL'],
+      [],
+      wrap(money(report.total), 5)
+    ], 0, true);
+
+    const pages = doc.internal.getNumberOfPages();
+
+    for (let p = 1; p <= pages; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(221, 226, 236);
+      doc.line(margin, 197, 282, 197);
+
+      font(8, false, muted);
+      doc.text(
+        'Inner SPARC | Released Commission Report',
+        margin,
+        203
+      );
+      doc.text(
+        'Page ' + p + ' of ' + pages,
+        282,
+        203,
+        { align: 'right' }
+      );
+    }
+
+    doc.save(
+      'released-commissions-' + report.start + '-to-' + report.end + '.pdf'
+    );
+  } catch (e) {
+    toast('Unable to download PDF: ' + e.message, 'error');
+  }
+}
+
+
+function getAckLines(row) {
+  let lines = [];
+  try { lines = JSON.parse(row['Breakdown JSON'] || '[]'); } catch(e) { lines = []; }
+  return lines.filter(l => {
+    const pos = String(l.position || '').toUpperCase().trim();
+    return ['SA','SM','SUPERVISOR','OM','COFOUNDER','FOUNDER'].includes(pos);
+  });
+}
+
+// Slip lines shown in the modal. FUNDS is included here for viewing,
+// but it remains excluded from acknowledgement counts.
+function getSlipLines(row) {
+  let lines = [];
+  try {
+    lines = JSON.parse(row['Breakdown JSON'] || '[]');
+  } catch (e) {
+    lines = [];
+  }
+
+  return lines.filter(l => {
+    const pos = String(l.position || '').toUpperCase().trim();
+    return ['SA','SM','SUPERVISOR','OM','COFOUNDER','FOUNDER','FUNDS'].includes(pos);
+  });
+}
+
+// ── Commission email open tracking (CMS) ──
+// Only Released rows are counted as "emailed". Set to false if your commission
+// emails are also sent while a release is still Pending.
+const CRH_OPEN_COUNT_ONLY_RELEASED = true;
+
+function crhIsEmailed(row) {
+  return !CRH_OPEN_COUNT_ONLY_RELEASED ||
+    String(row['Status'] || '').toLowerCase() === 'released';
+}
+
+function getOpenStats(row) {
+  const lines = getAckLines(row); // SA/SM/OM/COFOUNDER/FOUNDER only, FUNDS excluded
+  const opened = lines.filter(l => l.opened === true || (Number(l.openCount) || 0) > 0).length;
+  return { total: lines.length, opened: opened };
+}
+
+function buildOpenSummaryHtml(row) {
+  if (!crhIsEmailed(row)) return '<span title="Not emailed yet — this release is still Pending" style="color:var(--gray-400);font-size:11px;font-weight:600;white-space:nowrap;">Not sent yet</span>';
+  const s = getOpenStats(row);
+  if (s.total === 0) return '<span title="No SA/SM/OM/Cofounder/Founder recipients on this release" style="color:var(--gray-400);">—</span>';
+
+  const pct = Math.round((s.opened / s.total) * 1000) / 10;
+  const bg = s.opened === s.total ? 'var(--green-pale)' : (s.opened > 0 ? '#fff3e8' : 'var(--gray-100)');
+  const color = s.opened === s.total ? 'var(--green)' : (s.opened > 0 ? 'var(--orange)' : 'var(--gray-600)');
+
+  return `<span title="${s.opened} of ${s.total} recipients opened"
+            style="background:${bg}; color:${color}; font-weight:700; font-size:12px;
+                   padding:5px 12px; border-radius:20px; white-space:nowrap; display:inline-block;">
+            📧 ${s.opened}/${s.total} (${pct}%)
+          </span>`;
+}
+
+function updateCRHOpenStats(data) {
+  let releases = 0, recipients = 0, opened = 0;
+
+  (data || []).forEach(row => {
+    if (!crhIsEmailed(row)) return;
+    const s = getOpenStats(row);
+    if (s.total === 0) return;
+    releases++;
+    recipients += s.total;
+    opened += s.opened;
+  });
+
+  const rate = recipients > 0 ? Math.round((opened / recipients) * 1000) / 10 : 0;
+  setText('crh-stat-releases', releases);
+  setText('crh-stat-recipients', recipients);
+  setText('crh-stat-opened', opened);
+  setText('crh-stat-rate', rate + '%');
+}
+
+// Compact pill shown in the table cell
+function buildAckSummaryHtml(row) {
+  const ackLines = getAckLines(row);
+  if (ackLines.length === 0) return '<span style="color:var(--gray-400);">—</span>';
+
+  const ackedCount = ackLines.filter(l => l.acknowledged === true).length;
+  const total = ackLines.length;
+  const allAcked = ackedCount === total;
+  const bg = allAcked ? 'var(--green-pale)' : (ackedCount > 0 ? '#fff3e8' : '#fee2e2');
+  const color = allAcked ? 'var(--green)' : (ackedCount > 0 ? 'var(--orange)' : '#dc2626');
+
+  return `<button onclick="showAckDetails(${row['Row Number']})"
+            style="background:${bg}; color:${color}; border:none; font-weight:700; font-size:12px;
+                   padding:5px 12px; border-radius:20px; cursor:pointer; white-space:nowrap;">
+            ${allAcked ? '✅' : '⏳'} ${ackedCount}/${total}
+          </button>`;
+}
+
+// Modal content, built when the pill is clicked
+// function showAckDetails(rowNum) {
+//   const row = currentCRHDataCache.find(r => r['Row Number'] === rowNum);
+//   if (!row) return;
+
+//   const posLabels = { SA:'Sales Agent', SM:'Sales Manager', OM:'Operations Manager', COFOUNDER:'Co-Founder', FOUNDER:'Founder' };
+//   const salesAgent = row['Sales Agent'] || '';
+//   const voucherNo = row['Voucher No.'] || '';
+//   const ackLines = getAckLines(row);
+//   const ackedCount = ackLines.filter(l => l.acknowledged === true).length;
+//   const total = ackLines.length;
+
+//   const rowsHtml = ackLines.map(l => {
+//     const pos = String(l.position || '').toUpperCase().trim();
+//     const label = posLabels[pos] || pos;
+//     const name = pos === 'SA' ? salesAgent : (l.name || l.particulars || '—');
+//     const isAcked = l.acknowledged === true;
+//     const ackBy = l.acknowledgedBy ? esc(l.acknowledgedBy) : '';
+//     const ackAt = l.acknowledgedAt
+//       ? esc(new Date(l.acknowledgedAt).toLocaleString('en-PH', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }))
+//       : '';
+
+//     // For joint names (e.g. "Kurt / Gerald"), prefer the specific person who
+//     // actually clicked — each got their own separate PDF in Drive.
+//     const lookupName = (isAcked && l.acknowledgedBy) ? l.acknowledgedBy : name;
+//     const safeLookupName = String(lookupName).replace(/'/g, "\\'");
+
+//     return `
+//       <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--gray-100); gap:10px;">
+//         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+//           <span style="font-size:20px; flex-shrink:0;">${isAcked ? '✅' : '⏳'}</span>
+//           <div style="min-width:0;">
+//             <div style="font-weight:700; font-size:13px;">${esc(label)}</div>
+//             <div style="font-size:12px; color:var(--gray-600); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(name)}</div>
+//           </div>
+//         </div>
+//         <div style="text-align:right; flex-shrink:0;">
+//           ${isAcked
+//             ? `<div style="font-size:11px; color:var(--green); font-weight:700;">Acknowledged</div>
+//                ${ackBy ? `<div style="font-size:11px; color:var(--gray-600);">by ${ackBy}</div>` : ''}
+//                ${ackAt ? `<div style="font-size:10px; color:var(--gray-400);">${ackAt}</div>` : ''}`
+//             : `<span class="badge inactive">Pending</span>`
+//           }
+//           <div>
+//             <button class="btn btn-sm btn-outline" style="margin-top:6px; padding:3px 10px; font-size:10px;"
+//                     onclick="viewRecipientSlip(${rowNum}, '${pos}', '${safeLookupName}')">
+//               📄 View Slip
+//             </button>
+//           </div>
+//         </div>
+//       </div>`;
+//   }).join('');
+
+//   document.getElementById('ack-modal-body').innerHTML = `
+//     <div style="margin-bottom:16px; padding:12px 16px; background:var(--gray-50); border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+//       <div>
+//         <div style="font-size:11px; color:var(--gray-600); text-transform:uppercase; font-weight:700;">Voucher No.</div>
+//         <div style="font-weight:700; font-size:14px;">${esc(voucherNo || '—')}</div>
+//       </div>
+//       <div>
+//         <div style="font-size:11px; color:var(--gray-600); text-transform:uppercase; font-weight:700;">Sale ID</div>
+//         <div style="font-weight:700; font-size:14px;">${esc(row['Sale ID'] || '—')}</div>
+//       </div>
+//       <div style="text-align:right;">
+//         <div style="font-size:11px; color:var(--gray-600); text-transform:uppercase; font-weight:700;">Acknowledged</div>
+//         <div style="font-weight:800; font-size:16px; color:${ackedCount === total ? 'var(--green)' : 'var(--orange)'};">${ackedCount}/${total}</div>
+//       </div>
+//     </div>
+//     <div style="border:1px solid var(--gray-200); border-radius:8px; overflow:hidden;">
+//       ${rowsHtml || '<div class="tbl-empty">No acknowledgeable recipients on this release.</div>'}
+//     </div>`;
+
+//   document.getElementById('modal-ack-details').classList.add('open');
+// }
+
+// Modal content, built when the pill is clicked
+function showAckDetails(rowNum) {
+  window.currentAckRowNum = rowNum;
+
+  const row = currentCRHDataCache.find(r => r['Row Number'] === rowNum);
+  if (!row) return;
+
+  const posLabels = {
+    SA: 'Sales Agent',
+    SM: 'Sales Manager',
+    SUPERVISOR: 'Supervisor',
+    OM: 'Operations Manager',
+    COFOUNDER: 'Co-Founder',
+    FOUNDER: 'Founder',
+    FUNDS: 'Funds'
+  };
+
+  const salesAgent = row['Sales Agent'] || '';
+  const voucherNo = row['Voucher No.'] || '';
+  const ackLines = getAckLines(row);
+  const ackedCount = ackLines.filter(l => l.acknowledged === true).length;
+  const total = ackLines.length;
+
+  const rowsHtml = getSlipLines(row).map(l => {
+    const pos = String(l.position || '').toUpperCase().trim();
+    const label = posLabels[pos] || pos;
+
+    if (pos === 'FUNDS') {
+      const fundsName = l.name || l.particulars || '—';
+      const safeFundsName = String(fundsName).replace(/'/g, "\\'");
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--gray-100); gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <span style="font-size:20px; flex-shrink:0;">💼</span>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:13px;">${esc(label)}</div>
+              <div style="font-size:12px; color:var(--gray-600);">${esc(fundsName)}</div>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-outline" style="padding:3px 10px; font-size:10px;"
+                  onclick="viewRecipientSlip(${rowNum}, 'FUNDS', '${safeFundsName}')">
+            📄 View Slip
+          </button>
+        </div>`;
+    }
+
+    const name = pos === 'SA'
+      ? salesAgent
+      : (l.name || l.particulars || '—');
+
+    const isAcked = l.acknowledged === true;
+    const isOpened = l.opened === true;
+    const openCount = Number(l.openCount || 0);
+
+    const ackBy = l.acknowledgedBy
+      ? esc(l.acknowledgedBy)
+      : '';
+
+    const ackAt = l.acknowledgedAt
+      ? esc(new Date(l.acknowledgedAt).toLocaleString('en-PH', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        }))
+      : '';
+
+    const firstOpenedAt = l.openedAt
+      ? esc(new Date(l.openedAt).toLocaleString('en-PH', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        }))
+      : '';
+
+    // Build opened status separately to avoid nested template literals.
+    let openedHtml = '';
+
+    if (isOpened) {
+      let openedText = '📧 Opened';
+
+      if (openCount > 1) {
+        openedText += ' (' + openCount + 'x)';
+      }
+
+      if (firstOpenedAt) {
+        openedText += ' — ' + firstOpenedAt;
+      }
+
+      openedHtml =
+        '<div style="font-size:10px; color:var(--blue); margin-top:2px;">' +
+          openedText +
+        '</div>';
+    } else {
+      openedHtml =
+        '<div style="font-size:10px; color:var(--gray-400); margin-top:2px;">' +
+          '📧 Not opened yet' +
+        '</div>';
+    }
+
+    // For joint names (e.g. "Kurt / Gerald"), prefer the specific person
+    // who actually clicked — each got their own separate PDF in Drive.
+    const lookupName = (isAcked && l.acknowledgedBy)
+      ? l.acknowledgedBy
+      : name;
+
+    const safeLookupName = String(lookupName).replace(/'/g, "\\'");
+
+    return `
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--gray-100); gap:10px;">
+
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span style="font-size:20px; flex-shrink:0;">
+            ${isAcked ? '✅' : '⏳'}
+          </span>
+
+          <div style="min-width:0;">
+            <div style="font-weight:700; font-size:13px;">
+              ${esc(label)}
+            </div>
+
+            <div style="font-size:12px; color:var(--gray-600); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${esc(name)}
+            </div>
+
+            ${openedHtml}
+          </div>
+        </div>
+
+        <div style="text-align:right; flex-shrink:0;">
+          ${
+            isAcked
+              ? `<div style="font-size:11px; color:var(--green); font-weight:700;">
+                   Acknowledged
+                 </div>
+                 ${ackBy
+                   ? `<div style="font-size:11px; color:var(--gray-600);">
+                        by ${ackBy}
+                      </div>`
+                   : ''}
+                 ${ackAt
+                   ? `<div style="font-size:10px; color:var(--gray-400);">
+                        ${ackAt}
+                      </div>`
+                   : ''}`
+              : `<span class="badge inactive">Pending</span>`
+          }
+
+          <div>
+            <button
+              class="btn btn-sm btn-outline"
+              style="margin-top:6px; padding:3px 10px; font-size:10px;"
+              onclick="viewRecipientSlip(${rowNum}, '${pos}', '${safeLookupName}')">
+              📄 View Slip
+            </button>
+          </div>
+        </div>
+
+      </div>`;
+  }).join('');
+
+  document.getElementById('ack-modal-body').innerHTML = `
+    <div style="margin-bottom:16px; padding:12px 16px; background:var(--gray-50); border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+
+      <div>
+        <div style="font-size:11px; color:var(--gray-600); text-transform:uppercase; font-weight:700;">
+          Voucher No.
+        </div>
+        <div style="font-weight:700; font-size:14px;">
+          ${esc(voucherNo || '—')}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:11px; color:var(--gray-600); text-transform:uppercase; font-weight:700;">
+          Sale ID
+        </div>
+        <div style="font-weight:700; font-size:14px;">
+          ${esc(row['Sale ID'] || '—')}
+        </div>
+      </div>
+
+      <div style="text-align:right;">
+        <div style="font-size:11px; color:var(--gray-600); text-transform:uppercase; font-weight:700;">
+          Acknowledged
+        </div>
+        <div style="font-weight:800; font-size:16px; color:${ackedCount === total ? 'var(--green)' : 'var(--orange)'};">
+          ${ackedCount}/${total}
+        </div>
+      </div>
+
+    </div>
+
+    <div style="border:1px solid var(--gray-200); border-radius:8px; overflow:hidden;">
+      ${rowsHtml || '<div class="tbl-empty">No acknowledgeable recipients on this release.</div>'}
+    </div>`;
+
+  document.getElementById('modal-ack-details').classList.add('open');
+}
+
+
+// PDF.js worker setup (once)
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+function refreshAckModalIfOpen() {
+  const modal = document.getElementById('modal-ack-details');
+
+  if (
+    modal &&
+    modal.classList.contains('open') &&
+    window.currentAckRowNum
+  ) {
+    showAckDetails(window.currentAckRowNum);
+  }
+}
+
+
+
+function renderCommissionReleaseHistory(data) {
+  const b = document.getElementById('crh-body');
+  if (!b) return;
+
+  currentCRHDataCache = data || [];
+  updateCRHOpenStats(currentCRHDataCache);
+
+  if (!data || data.length === 0) {
+    b.innerHTML = '<tr><td colspan="16" class="tbl-empty">No release entries for this selection. To view sales transactions, go to Sales.</td></tr>';
+    return;
+  }
+
+  b.innerHTML = data.map(r => {
+    const status = (r['Status'] || 'Pending').toString();
+    const isReleased = status.toLowerCase() === 'released';
+    const rowNum = r['Row Number'];
+
+    const ackBadgeHtml = buildAckSummaryHtml(r);
+
+    return `
+    <tr>
+      <td>${esc(r['Release Date'])}</td>
+      <td>${esc(r['Reservation Date']) || '—'}</td>
+      <td>${esc(r['Voucher No.']) || '—'}</td>
+      <td>${esc(r['Sale ID']) || '—'}</td>
+      <td class="fw-bold">${esc(r['Sales Agent']) || '—'}</td>
+      <td>${esc(r['Developer']) || '—'}</td>
+      <td>${esc(r['Unit ID']) || '—'}</td>
+      <td>
+        ${r['Override'] === true || String(r['Override']).toLowerCase() === 'true' ? 'Yes' : 'No'}
+      </td>
+      <td class="text-right">₱${fmt(r['SA Net Released (₱)'])}</td>
+      <td class="text-right">₱${fmt(r['Others Net Released (₱)'])}</td>
+      <td class="text-right fw-bold" style="color:var(--green)">₱${fmt(r['Total Net Released (₱)'])}</td>
+      <td>${ackBadgeHtml}</td>
+      <td>${buildOpenSummaryHtml(r)}</td>
+      <td>
+        <button class="btn btn-sm ${isReleased ? 'btn-success' : 'btn-secondary'}"
+                onclick="toggleReleaseHistoryStatus(this, ${rowNum})">
+          ${isReleased ? '✅ Released' : '⏳ Pending'}
+        </button>
+      </td>
+      <td class="fs-actions">
+        ${isReleased
+          ? `<button class="btn btn-sm btn-outline crh-action-btn" onclick="lockedReleaseAction('edit')" style="opacity:.55; cursor:not-allowed;">
+              <span class="crh-action-icon">✏️</span>
+              <span>Edit</span>
+            </button>
+            <button class="btn btn-sm crh-action-btn" style="background:#dc2626;color:#fff; opacity:.55; cursor:not-allowed;" onclick="lockedReleaseAction('delete')">
+              <span class="crh-action-icon">🗑️</span>
+              <span>Delete</span>
+            </button>`
+          : `<button class="btn btn-sm btn-outline crh-action-btn" onclick="editReleaseHistoryRow(${rowNum})">
+              <span class="crh-action-icon">✏️</span>
+              <span>Edit</span>
+            </button>
+            <button class="btn btn-sm crh-action-btn" style="background:#dc2626;color:#fff;" onclick="deleteReleaseHistoryRow(${rowNum}, this)">
+              <span class="crh-action-icon">🗑️</span>
+              <span>Delete</span>
+            </button>`
+        }
+      </td>
+    </tr>`;
+  }).join('');
+
+  const s = document.getElementById('crh-search');
+  if (s && s.value) filterTable('crh-body', s.value);
+}
+
+function lockedReleaseAction(action) {
+  const verb = action === 'edit' ? 'edit' : 'delete';
+  toast(`🔒 Can't ${verb} — this release is already marked as Released. Click the Status button to set it back to Pending first, then try again.`, 'error');
+}
+const CRH_FIRST_SALES_YEAR = 2020;
+loadCommissionReleaseHistory()
+async function deleteReleaseHistoryRow(rowNumber, btn) {
+  if (!confirm('Delete this pending commission release? This cannot be undone.')) return;
+
+  if (btn) btn.disabled = true;
+  showLoading('Deleting release...');
+  try {
+    const result = await API.deleteCommissionReleaseHistoryRow(rowNumber);
+    hideLoading();
+    if (result.success) {
+      toast('✅ Release deleted.', 'success');
+      await loadCommissionReleaseHistory();
+    } else {
+      toast('❌ ' + result.error, 'error');
+      if (btn) btn.disabled = false;
+    }
+  } catch (e) {
+    hideLoading();
+    toast('❌ ' + e.message, 'error');
+    if (btn) btn.disabled = false;
+  }
+}
+
+function editReleaseHistoryRow(rowNumber) {
+  const row = currentCRHDataCache.find(r => r['Row Number'] === rowNumber);
+  if (!row) { toast('Release not found. Try refreshing the page.', 'error'); return; }
+
+  const status = (row['Status'] || 'Pending').toString();
+  if (status.toLowerCase() === 'released') {
+    toast('Only Pending releases can be edited.', 'error');
+    return;
+  }
+
+  const navItem = document.querySelector('[onclick="showPage(\'commission-release\',this)"]');
+  showPage('commission-release', navItem);
+
+  let attempts = 0;
+  const tryLoad = () => {
+    attempts++;
+    if (typeof crtLoadRowForEdit === 'function') {
+      crtLoadRowForEdit(row);
+    } else if (attempts < 20) {
+      setTimeout(tryLoad, 250);
+    } else {
+      toast('Commission Release Template took too long to load. Please open it manually and try again.', 'error');
+    }
+  };
+  setTimeout(tryLoad, 200);
+}
+
+// ── Toggle + persist Commission Release History status ──
+async function toggleReleaseHistoryStatus(button, rowNumber) {
+  const wasReleased = button.textContent.includes('Released');
+  const newStatus = wasReleased ? 'Pending' : 'Released';
+
+  const row = button.closest('tr');
+  const actionButtons = row ? row.querySelectorAll('.crh-action-btn') : [];
+
+  button.disabled = true;
+  const originalHtml = button.innerHTML;
+  button.innerHTML = '⏳ Saving…';
+
+  // Lock Edit/Delete for this row while the save is in flight
+  actionButtons.forEach(btn => {
+    btn.disabled = true;
+    btn.style.opacity = '.5';
+    btn.style.cursor = 'not-allowed';
+  });
+
+  try {
+    const result = await API.updateCommissionReleaseHistoryStatus(rowNumber, newStatus);
+    if (result.success) {
+      const isReleased = newStatus === 'Released';
+      button.className = 'btn btn-sm ' + (isReleased ? 'btn-success' : 'btn-secondary');
+      button.innerHTML = isReleased ? '✅ Released' : '⏳ Pending';
+      toast(`Status updated to ${newStatus}`, 'success');
+
+      await loadCommissionReleaseHistory();
+
+      if (crtTemplateLoaded && typeof crtResetTemplateData === 'function') {
+        crtResetTemplateData();
+      }
+      // loadCommissionReleaseHistory() already re-renders the row (and its
+      // Edit/Delete buttons) based on the new status, so no manual re-enable
+      // is needed here on success.
+      return;
+    } else {
+      toast('Error: ' + result.error, 'error');
+      button.innerHTML = originalHtml;
+    }
+  } catch (e) {
+    toast('Error: ' + e.message, 'error');
+    button.innerHTML = originalHtml;
+  } finally {
+    button.disabled = false;
+    // Only re-enable manually on the failure paths above — on success the
+    // row was already replaced by loadCommissionReleaseHistory().
+    actionButtons.forEach(btn => {
+      btn.disabled = false;
+      btn.style.opacity = '';
+      btn.style.cursor = '';
+    });
+    loadMilestoneData();
+  }
+}
+
+</script>

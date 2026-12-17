@@ -1,0 +1,261 @@
+    <!-- ══ Dashboard ══ -->
+    <div id="page-dashboard" class="page active">
+      <div class="section-header">
+        <div>
+          <h2>Dashboard Overview</h2>
+          <p id="dashboard-subtitle">Real-time commission monitoring at a glance</p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <!-- NEW: Dashboard Year Selector -->
+          <div class="year-selector">
+            <label>📅 View:</label>
+            <select id="dashboard-year" onchange="handleDashboardYearChange()">
+              <!-- Options will be populated by JavaScript -->
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="loadDashboard()">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">📋</div>
+          <div class="stat-label">Total Sales</div>
+          <div class="stat-value" id="stat-sales">—</div>
+          <div class="stat-sub">recorded transactions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">💵</div>
+          <div class="stat-label">Total Gross Comm</div>
+          <div class="stat-value" id="stat-gross">—</div>
+          <div class="stat-sub">company gross commission</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">🧾</div>
+          <div class="stat-label">Total Tax</div>
+          <div class="stat-value" id="stat-tax">—</div>
+          <div class="stat-sub">VAT + Withholding</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div class="stat-label">Net Commission</div>
+          <div class="stat-value" id="stat-net">—</div>
+          <div class="stat-sub">company net commission</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">🏗️</div>
+          <div class="stat-label">Developers</div>
+          <div class="stat-value" id="stat-devs">—</div>
+          <div class="stat-sub">with projects</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><h3>🏆 Top Agents by Commission</h3></div>
+          <div class="card-body">
+            <div class="agent-rank-list" id="top-agents-list">
+              <div class="tbl-empty">No sales recorded yet.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>🕐 Recent Sales</h3></div>
+          <div class="card-body no-pad">
+            <div class="tbl-wrap">
+              <table id="recent-sales-tbl">
+                <thead><tr><th>Agent</th><th>Developer</th><th>Agent Net Comm</th></tr></thead>
+                <tbody id="recent-sales-body">
+                  <tr><td colspan="3" class="tbl-empty">No sales yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>      
+
+      <!-- ═══ SALES DASHBOARD INTEGRATION ═══ -->
+      <div id="sales-dashboard-placeholder">
+        <!-- SalesDashboard.html will be loaded here -->
+      </div>
+    </div>
+
+
+<script>
+// ── Dashboard Year Selector - Default to 2026 ──
+let dashboardYearsRequest = null;
+function initializeDashboardYearSelector() {
+  const select = document.getElementById('dashboard-year');
+  if (!select) return;
+  if (dashboardYearsRequest) return dashboardYearsRequest;
+  const previous = select.value;
+  let status = document.getElementById('dashboard-years-status');
+  if (!status) {
+    status = document.createElement('span');
+    status.id = 'dashboard-years-status';
+    status.setAttribute('role', 'status');
+    select.parentNode.appendChild(status);
+  }
+  status.textContent = ' Loading available years…';
+  // Keep existing choices and accept a late server response rather than
+  // replacing the real year list with a fabricated current-year fallback.
+  const timer = setTimeout(() => {
+    status.textContent = ' Available years are still loading…';
+  }, 45000);
+  dashboardYearsRequest = API.getAvailableYears().then(result => {
+    const years = [...new Set((result || []).map(String))]
+      .filter(year => /^\d{4}$/.test(year)).sort((a, b) => Number(b) - Number(a));
+    if (!years.length) throw new Error('No sales years were returned.');
+    select.replaceChildren(new Option('📊 All Years', 'all'),
+      ...years.map(year => new Option(year, year)));
+    const currentYear = String(new Date().getFullYear());
+    select.value = previous === 'all' || years.includes(previous)
+      ? previous : years.includes(currentYear) ? currentYear : years[0];
+    status.textContent = '';
+    return loadDashboard();
+  }).catch(error => {
+    console.error('Error loading years:', error);
+    status.textContent = ' Could not load available years. ';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry years';
+    retry.onclick = initializeDashboardYearSelector;
+    status.appendChild(retry);
+  }).finally(() => {
+    clearTimeout(timer);
+    dashboardYearsRequest = null;
+  });
+  return dashboardYearsRequest;
+}
+
+// ── Keep Dashboard Overview year and Sales Performance Dashboard year in sync ──
+function handleDashboardYearChange() {
+  const year = document.getElementById('dashboard-year')?.value;
+  syncSalesDashboardYear(year);
+  loadDashboard();
+}
+
+// Pushes `year` into the Sales Performance Dashboard's year filter (if that
+// component is currently loaded on the page), resets its month/team filters
+// back to their defaults, and refreshes it.
+function syncSalesDashboardYear(year) {
+  const sdYear = document.getElementById('sd-year-filter');
+  if (!sdYear || year === undefined) return; // Sales dashboard not loaded (yet)
+
+  // Only sync if the sales dashboard actually has this year as an option
+  const hasOption = Array.from(sdYear.options).some(opt => opt.value === String(year));
+  if (!hasOption || sdYear.value === String(year)) return;
+
+  sdYear.value = String(year);
+
+  const sdMonth = document.getElementById('sd-month-filter');
+  const sdTeam = document.getElementById('sd-team-filter');
+  if (sdMonth) sdMonth.value = '0';
+  if (sdTeam) sdTeam.value = '';
+
+  if (typeof window.refreshSalesDashboard === 'function') {
+    window.refreshSalesDashboard();
+  }
+}
+
+// ── Load Dashboard with Year Filter ──
+// Each load gets an ID so an older request (for example, "All Years") cannot
+// overwrite the UI after the user has selected a different year.
+let dashboardLoadRequestId = 0;
+
+async function loadDashboard() {
+  const requestId = ++dashboardLoadRequestId;
+  try {
+    const yearFilter = document.getElementById('dashboard-year')?.value || '2026';
+    
+    // Show loading state
+    document.getElementById('stat-sales').textContent = '⏳';
+    document.getElementById('stat-gross').textContent = '⏳';
+    document.getElementById('stat-tax').textContent = '⏳';
+    document.getElementById('stat-net').textContent = '⏳';
+    document.getElementById('stat-devs').textContent = '⏳';
+    document.getElementById('dashboard-subtitle').textContent = 'Loading dashboard totals…';
+    document.getElementById('top-agents-list').textContent = 'Loading agents…';
+    document.getElementById('recent-sales-body').innerHTML = '<tr><td colspan="3">Loading recent sales…</td></tr>';
+    
+    const d = await dashboardRead(API.getDashboardStats(yearFilter), 'Dashboard totals');
+    if (!d || typeof d.totalSales !== 'number') throw new Error('Dashboard returned an invalid response.');
+
+    // A newer selection/load began while this request was in progress.
+    // Leave rendering to that newer request so the values always match the
+    // year displayed in the dropdown.
+    if (requestId !== dashboardLoadRequestId) return;
+    
+    // DEBUG: Log the received data
+    console.log('Dashboard data received:', d);
+    console.log('Total Net Commission (Company):', d.totalNetCommission);
+    
+    // Update stats
+    document.getElementById('stat-sales').textContent = d.totalSales || 0;
+    document.getElementById('stat-gross').textContent = '₱' + fmt(d.totalCompanyGross || 0);
+    document.getElementById('stat-tax').textContent = '₱' + fmt(d.totalTax || 0);
+    
+    // ✅ CORRECTED: Net Commission uses Company Net (Column O)
+    document.getElementById('stat-net').textContent = '₱' + fmt(d.totalNetCommission || 0);
+    
+    document.getElementById('stat-devs').textContent = d.totalDevelopers || 0;
+    
+    // Update subtitle
+    const subtitle = document.getElementById('dashboard-subtitle');
+    if (subtitle) {
+      const yearDisplay = yearFilter === 'all' ? 'All Years' : yearFilter;
+      subtitle.textContent = `Real-time commission monitoring for ${yearDisplay} (${d.totalSales || 0} total sales)`;
+    }
+    
+    // Update sales subtitle
+    const salesSub = document.getElementById('stat-sales-sub');
+    if (salesSub) {
+      salesSub.textContent = yearFilter === 'all' ? 'across all years' : `in ${yearFilter}`;
+    }
+    
+    // Update Top Agents (still uses Agent Net Comm)
+    const colors = ['gold', 'silver', 'bronze', 'blue', 'blue'];
+    const ral = document.getElementById('top-agents-list');
+    if (d.topAgents && d.topAgents.length > 0) {
+      ral.innerHTML = d.topAgents.map((a, i) =>
+        `<div class="agent-rank-item">
+          <div class="agent-rank-num ${colors[i] || 'blue'}">${i + 1}</div>
+          <div class="agent-rank-name">${esc(a.name || 'Unknown')}</div>
+          <div class="agent-rank-val">₱${fmt(a.net || 0)} <span style="font-size:10px;color:#aaa">(${a.count || 0})</span></div>
+        </div>`
+      ).join('');
+    } else {
+      ral.innerHTML = '<div class="tbl-empty">No data available for this period.</div>';
+    }
+    
+    // Update Recent Sales (still uses Agent Net Comm)
+    const rb = document.getElementById('recent-sales-body');
+    if (d.recentSales && d.recentSales.length > 0) {
+      rb.innerHTML = d.recentSales.map(s =>
+        `<tr>
+          <td>${esc(s['Sales Agent'] || 'Unknown')}</td>
+          <td>${esc(s['Project'] || 'Unknown')}</td>
+          <td class="fw-bold" style="color:var(--green)">₱${fmt(s['Agent Net Comm'] || 0)}</td>
+        </tr>`
+      ).join('');
+    } else {
+      rb.innerHTML = '<tr><td colspan="3" class="tbl-empty">No recent sales for this period.</td></tr>';
+    }
+    
+  } catch (e) {
+    if (requestId !== dashboardLoadRequestId) return;
+    console.error('Error loading dashboard:', e);
+    toast('Error loading dashboard: ' + e.message, 'error');
+    document.getElementById('dashboard-subtitle').textContent = e.message + ' Click Refresh to retry.';
+    document.getElementById('stat-devs').textContent = '—';
+    document.getElementById('top-agents-list').textContent = 'Unable to load agents. Click Refresh to retry.';
+    document.getElementById('recent-sales-body').innerHTML = '<tr><td colspan="3">Unable to load recent sales. Click Refresh to retry.</td></tr>';
+    
+    document.getElementById('stat-sales').textContent = '—';
+    document.getElementById('stat-gross').textContent = '—';
+    document.getElementById('stat-tax').textContent = '—';
+    document.getElementById('stat-net').textContent = '—';
+  }
+}
+
+</script>

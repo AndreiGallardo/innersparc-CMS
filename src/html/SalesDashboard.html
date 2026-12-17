@@ -1,0 +1,722 @@
+<!-- SalesDashboard.html - Standalone Sales Dashboard Component -->
+<div id="sales-dashboard-container">
+  <style>
+    /* ── Sales Dashboard Styles ── */
+    .sales-dashboard-wrapper {
+      margin-top: 0;
+    }
+    .sales-dashboard-wrapper .dash-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 16px;
+    }
+    .sales-dashboard-wrapper .dashboard-filters {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 24px;
+      align-items: center;
+      width: 100%;
+      flex-wrap: wrap;
+      background: var(--white);
+      padding: 16px 20px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow);
+    }
+    .sales-dashboard-wrapper .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sales-dashboard-wrapper .filter-group label {
+      font-weight: 700;
+      color: var(--blue);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sales-dashboard-wrapper .filter-group select {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      background: white;
+      font-size: 13px;
+      min-width: 140px;
+      font-family: inherit;
+      color: var(--black);
+      cursor: pointer;
+    }
+    .sales-dashboard-wrapper .filter-group select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(34,38,137,0.1);
+    }
+    .sales-dashboard-wrapper .dashboard-section {
+      display: flex;
+      width: 100%;
+      gap: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .sales-dashboard-wrapper .left-panel,
+    .sales-dashboard-wrapper .right-panel {
+      flex: 1;
+      min-width: 300px;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .sales-dashboard-wrapper .card-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .sales-dashboard-wrapper .dash-card {
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      background: var(--white);
+      text-align: center;
+      border: 1px solid var(--gray-200);
+      transition: transform var(--transition);
+    }
+    .sales-dashboard-wrapper .dash-card:hover {
+      transform: translateY(-2px);
+    }
+    .sales-dashboard-wrapper .dash-card h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sales-dashboard-wrapper .dash-card p.amount {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--black);
+    }
+    .sales-dashboard-wrapper .dash-card p.percent {
+      margin-top: 5px;
+      font-size: 14px;
+      color: var(--gray-600);
+    }
+    .sales-dashboard-wrapper .reservation {
+      border-top: 5px solid var(--blue);
+    }
+    .sales-dashboard-wrapper .active-dash {
+      border-top: 5px solid var(--green);
+    }
+    .sales-dashboard-wrapper .cancelled {
+      border-top: 5px solid #d0021b;
+    }
+    .sales-dashboard-wrapper .chart-box {
+      height: 300px;
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow);
+    }
+    .sales-dashboard-wrapper .recent-sales-box {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow);
+    }
+    .sales-dashboard-wrapper .recent-sales-box select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-200);
+      font-family: inherit;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .sales-dashboard-wrapper .recent-card {
+      background: var(--gray-50);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+      border: 1px solid var(--gray-200);
+      position: relative;
+    }
+    .sales-dashboard-wrapper .recent-card:last-child {
+      margin-bottom: 0;
+    }
+    .sales-dashboard-wrapper .recent-card img {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--green);
+      object-fit: cover;
+    }
+    .sales-dashboard-wrapper .recent-card .project-logo {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      max-height: 48px;
+      max-width: 60px;
+      object-fit: contain;
+      border-radius: 0%;
+      border: none;
+    }
+    .sales-dashboard-wrapper .recent-details {
+      flex: 1;
+      text-align: left;
+    }
+    .sales-dashboard-wrapper .recent-details .agent-name {
+      font-weight: 700;
+      color: var(--green);
+    }
+    .sales-dashboard-wrapper .recent-details .team-name {
+      font-size: 12px;
+      color: var(--gray-600);
+      margin-top: 2px;
+    }
+    .sales-dashboard-wrapper .recent-details .info {
+      font-size: 12px;
+      color: var(--black);
+      margin-top: 2px;
+    }
+    .sales-dashboard-wrapper .project-card,
+    .sales-dashboard-wrapper .developer-card {
+      background: var(--gray-50);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+      border: 1px solid var(--gray-200);
+    }
+    .sales-dashboard-wrapper .project-card:last-child,
+    .sales-dashboard-wrapper .developer-card:last-child {
+      margin-bottom: 0;
+    }
+    .sales-dashboard-wrapper .project-card img,
+    .sales-dashboard-wrapper .developer-card img {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      border-radius: 0;
+    }
+    .sales-dashboard-wrapper .project-details,
+    .sales-dashboard-wrapper .developer-details {
+      flex: 1;
+      text-align: left;
+    }
+    .sales-dashboard-wrapper .project-details .project-name,
+    .sales-dashboard-wrapper .developer-details .developer-name {
+      font-weight: 700;
+      color: var(--blue);
+      font-size: 15px;
+    }
+    .sales-dashboard-wrapper .project-details .project-homes,
+    .sales-dashboard-wrapper .developer-details .developer-homes {
+      font-size: 13px;
+      color: var(--gray-600);
+      margin-top: 2px;
+    }
+    .sales-dashboard-wrapper .project-details .project-amount,
+    .sales-dashboard-wrapper .developer-details .developer-amount {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--green);
+      margin-top: 2px;
+    }
+    .sales-dashboard-wrapper .empty-state {
+      color: var(--gray-600);
+      text-align: center;
+      padding: 20px;
+    }
+  </style>
+
+  <div class="sales-dashboard-wrapper">
+    <h3 class="dash-title">📊 Sales Performance Dashboard</h3>
+    
+    <!-- Filters -->
+    <div class="dashboard-filters">
+      <div class="filter-group">
+        <label for="sd-month-filter">Month:</label>
+        <select id="sd-month-filter">
+          <option value="0">All Year</option>
+          <option value="-5">January-June</option>
+          <option value="-6">July-December</option>
+          <option value="-1">Quarter 1</option>
+          <option value="-2">Quarter 2</option>
+          <option value="-3">Quarter 3</option>
+          <option value="-4">Quarter 4</option>
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6">June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </div>
+      
+      <div class="filter-group">
+        <label for="sd-year-filter">Year:</label>
+        <select id="sd-year-filter">
+          <option value="2020">2020</option>
+          <option value="2021">2021</option>
+          <option value="2022">2022</option>
+          <option value="2023">2023</option>
+          <option value="2024">2024</option>
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+        </select>
+      </div>
+      
+      <div class="filter-group">
+        <label for="sd-team-filter">Team:</label>
+        <select id="sd-team-filter">
+          <option value="">All Teams</option>
+          <option value="Blazing SPARCS - Inhouse">Blazing SPARCS</option>
+          <option value="Feisty Heroine">Feisty Heroine</option>
+          <option value="Fiery Achievers">Fiery Achievers</option>
+          <option value="Flameborn Champions">Flameborn Champions</option>
+          <option value="Shining Phoenix">Shining Phoenix</option>
+        </select>
+      </div>
+      
+      <button id="sd-export-button" class="btn btn-primary" style="margin-left:auto;">📥 Export as JPG</button>
+    </div>
+
+    <!-- Sales Dashboard Content -->
+    <div class="dashboard-section">
+      <div class="left-panel">
+        <div class="card-vertical">
+          <div class="dash-card reservation">
+            <h2>Reservation Sales</h2>
+            <p class="amount" id="sd-reservation-sales">₱0</p>
+            <p class="percent">100%</p>
+          </div>
+          <div class="dash-card active-dash">
+            <h2>Active Sales</h2>
+            <p class="amount" id="sd-active-sales">₱0</p>
+            <p class="percent" id="sd-active-percent">0%</p>
+          </div>
+          <div class="dash-card cancelled">
+            <h2>Cancelled Sales</h2>
+            <p class="amount" id="sd-cancelled-sales">₱0</p>
+            <p class="percent" id="sd-cancelled-percent">0%</p>
+          </div>
+        </div>
+        <div id="sd-piechart" class="chart-box"></div>
+      </div>
+
+      <div class="right-panel">
+        <div class="recent-sales-box">
+          <select id="sd-view-selector">
+            <option value="recent">🕒 Recent Sales</option>
+            <option value="agents">🏅 Top Agents</option>
+            <option value="supervisors">🧭 Top Supervisors</option>
+            <option value="managers">🏆 Top Managers</option>
+            <option value="projects">🏗️ Top Projects</option>
+            <option value="developers">🏢 Top Developers</option>
+          </select>
+          <div id="sd-recent-sales"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  
+  // Store reference to the container
+  var container = document.getElementById('sales-dashboard-container');
+  
+  // Expose the initialization function globally
+  window.initSalesDashboard = function() {
+    console.log('Initializing Sales Dashboard...');
+    whenGoogleChartsReady(setupDashboard);
+  };
+
+  // Ensures google.charts.load() is called exactly once, and safely
+  // queues callbacks for any calls that come in while loading is in
+  // progress or after it has already completed. This avoids the
+  // "Must call google.charts.load before google.charts.setOnLoadCallback"
+  // error that happens if setOnLoadCallback is ever called without a
+  // load() having actually completed in this pass (e.g. if the dashboard
+  // component gets re-initialized while the charts library is still
+  // being fetched).
+  function whenGoogleChartsReady(callback) {
+    if (window.__salesChartsLoaded) {
+      callback();
+      return;
+    }
+
+    window.__salesChartsCallbacks = window.__salesChartsCallbacks || [];
+    window.__salesChartsCallbacks.push(callback);
+
+    if (window.__salesChartsLoading) {
+      return; // A load is already in progress; callback is queued above.
+    }
+    window.__salesChartsLoading = true;
+
+    function runLoad() {
+      google.charts.load('current', {packages: ['corechart']});
+      google.charts.setOnLoadCallback(function() {
+        window.__salesChartsLoaded = true;
+        var callbacks = window.__salesChartsCallbacks || [];
+        window.__salesChartsCallbacks = [];
+        callbacks.forEach(function(cb) { cb(); });
+      });
+    }
+
+    if (typeof google === 'undefined' || !google.charts) {
+      var script = document.createElement('script');
+      script.src = 'https://www.gstatic.com/charts/loader.js';
+      script.onload = runLoad;
+      document.head.appendChild(script);
+    } else {
+      runLoad();
+    }
+  }
+
+  function setupDashboard() {
+    console.log('Setting up dashboard...');
+    
+    // Get all the elements
+    var monthFilter = document.getElementById('sd-month-filter');
+    var yearFilter = document.getElementById('sd-year-filter');
+    var teamFilter = document.getElementById('sd-team-filter');
+    var viewSelector = document.getElementById('sd-view-selector');
+    var exportBtn = document.getElementById('sd-export-button');
+    
+    if (!monthFilter || !yearFilter || !teamFilter) {
+      console.error('Dashboard elements not found');
+      return;
+    }
+    
+    // Set default values
+    var today = new Date();
+    monthFilter.value = "0";
+    yearFilter.value = today.getFullYear();
+    teamFilter.value = "";
+    
+    // Load sales dashboard data
+    function loadSalesDashboard() {
+      var month = parseInt(monthFilter.value);
+      var year = parseInt(yearFilter.value);
+      var team = teamFilter.value;
+      
+      console.log('Loading dashboard for:', {month, year, team});
+      
+      updateViewOptions(month, team);
+      loadSalesSummary(month, year, team);
+      loadSalesView(viewSelector.value, month, year, team);
+    }
+
+    function updateViewOptions(month, team) {
+      var viewSelector = document.getElementById('sd-view-selector');
+      if (!viewSelector) return;
+      var recentOption = viewSelector.querySelector('option[value="recent"]');
+      var managerOption = viewSelector.querySelector('option[value="managers"]');
+      
+      if (recentOption) recentOption.hidden = (month !== 0);
+      if (managerOption) managerOption.hidden = (team !== "");
+      
+      if ((month !== 0 && viewSelector.value === 'recent') || 
+          (team !== "" && viewSelector.value === 'managers')) {
+        viewSelector.value = 'agents';
+      }
+    }
+
+    function loadSalesSummary(month, year, team) {
+      google.script.run
+        .withSuccessHandler(function(data) {
+          console.log('Sales summary data:', data);
+          
+          var reservationEl = document.getElementById('sd-reservation-sales');
+          var activeEl = document.getElementById('sd-active-sales');
+          var cancelledEl = document.getElementById('sd-cancelled-sales');
+          var activePercentEl = document.getElementById('sd-active-percent');
+          var cancelledPercentEl = document.getElementById('sd-cancelled-percent');
+          
+          if (reservationEl) {
+            reservationEl.textContent = '₱' + parseFloat(data.reservationSales || 0).toLocaleString('en-PH');
+          }
+          if (activeEl) {
+            activeEl.textContent = '₱' + parseFloat(data.activeSales || 0).toLocaleString('en-PH');
+          }
+          if (cancelledEl) {
+            cancelledEl.textContent = '₱' + parseFloat(data.cancelledSales || 0).toLocaleString('en-PH');
+          }
+          if (activePercentEl) {
+            activePercentEl.textContent = (data.activePercent || 0) + '%';
+          }
+          if (cancelledPercentEl) {
+            cancelledPercentEl.textContent = (data.cancelledPercent || 0) + '%';
+          }
+
+          // Draw pie chart
+          var chartContainer = document.getElementById('sd-piechart');
+          if (chartContainer) {
+            if (typeof google !== 'undefined' && google.visualization) {
+              var activeAmt = data.activeSales || 0;
+              var cancelledAmt = data.cancelledSales || 0;
+              if (activeAmt === 0 && cancelledAmt === 0) {
+                chartContainer.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--gray-600);font-size:13px;">No active/cancelled sales for this filter yet.</div>';
+              } else {
+                chartContainer.innerHTML = '';
+                var chartData = google.visualization.arrayToDataTable([
+                  ['Status', 'Amount'],
+                  ['Active', activeAmt],
+                  ['Cancelled', cancelledAmt]
+                ]);
+                var opts = {
+                  title: 'Active vs Cancelled Sales',
+                  colors: ['#1c7d38', '#d0021b'],
+                  chartArea: {width: '90%', height: '80%'},
+                  legend: {position: 'bottom'},
+                  backgroundColor: 'transparent'
+                };
+                var chart = new google.visualization.PieChart(chartContainer);
+                chart.draw(chartData, opts);
+              }
+            } else {
+              console.warn('Google Charts not ready yet when trying to draw the pie chart — it should redraw once google.visualization finishes loading.');
+            }
+          }
+        })
+        .withFailureHandler(function(error) {
+          console.error('Error loading sales summary:', error);
+        })
+        .getSalesData(month, year, team);
+    }
+
+    function loadSalesView(viewType, month, year, team) {
+      if (viewType === 'recent' && month === 0) {
+        renderRecentSales(month, year, team);
+      } else if (viewType !== 'recent') {
+        renderTopList(viewType, month, year, team);
+      } else {
+        var container = document.getElementById('sd-recent-sales');
+        if (container) {
+          container.innerHTML = '<p class="empty-state">Recent sales only available for "All Year"</p>';
+        }
+      }
+    }
+
+    function renderRecentSales(month, year, team) {
+      google.script.run
+        .withSuccessHandler(function(list) {
+          var container = document.getElementById('sd-recent-sales');
+          if (!container) return;
+          container.innerHTML = '';
+          
+          if (!list || !list.length) {
+            container.innerHTML = '<p class="empty-state">No recent sales for selected period</p>';
+            return;
+          }
+          
+          list.forEach(function(e) {
+            var d = new Date(e.date);
+            var fd = d.toLocaleDateString('en-PH', {month:'short', day:'numeric', year:'numeric'});
+            var amt = '₱' + Number(e.amount).toLocaleString('en-PH', {minimumFractionDigits:2});
+            var card = document.createElement('div');
+            card.className = 'recent-card';
+            card.innerHTML = `
+              <img src="${e.agentPic || 'https://via.placeholder.com/48'}" onerror="this.src='https://via.placeholder.com/48'">
+              <div class="recent-details">
+                <div class="agent-name">${e.agent || '—'}</div>
+                <div class="team-name">${e.team || '—'}</div>
+                <div class="info">📅 ${fd}</div>
+                <div class="info">🏗️ ${e.project || '—'} | ${e.developer || '—'}</div>
+                <div class="info">💰 ${amt}</div>
+              </div>
+              <img class="project-logo" src="${e.projectLogo || 'https://via.placeholder.com/30?text=LOGO'}" 
+                   alt="${e.project || 'Project'} logo" onerror="this.style.display='none'">
+            `;
+            container.appendChild(card);
+          });
+        })
+        .withFailureHandler(function(error) {
+          console.error('Error loading recent sales:', error);
+          var container = document.getElementById('sd-recent-sales');
+          if (container) {
+            container.innerHTML = '<p class="empty-state">Error loading recent sales</p>';
+          }
+        })
+        .getRecentSales(month, year, team);
+    }
+
+    function renderTopList(type, month, year, team) {
+      var container = document.getElementById('sd-recent-sales');
+      if (!container) return;
+      container.innerHTML = '';
+      
+      var medals = ['🥇', '🥈', '🥉'];
+
+      var handler = function(dataList) {
+        if (!dataList || !dataList.length) {
+          container.innerHTML = '<p class="empty-state">No data for selected period</p>';
+          return;
+        }
+        
+        if (type === 'projects') {
+          dataList.forEach(function(e) {
+            var amt = '₱' + Number(e.amount).toLocaleString('en-PH', {minimumFractionDigits:2});
+            var card = document.createElement('div');
+            card.className = 'project-card';
+            card.innerHTML = `
+              <img src="${e.picture || 'https://via.placeholder.com/60'}" onerror="this.src='https://via.placeholder.com/60'">
+              <div class="project-details">
+                <div class="project-name">${e.name || '—'}</div>
+                <div class="project-homes">${e.homes} Units</div>
+                <div class="project-amount">${amt}</div>
+              </div>
+            `;
+            container.appendChild(card);
+          });
+          return;
+        }
+        
+        if (type === 'developers') {
+          dataList.forEach(function(e) {
+            var amt = '₱' + Number(e.amount).toLocaleString('en-PH', {minimumFractionDigits:2});
+            var card = document.createElement('div');
+            card.className = 'developer-card';
+            card.innerHTML = `
+              <img src="${e.picture || 'https://via.placeholder.com/60'}" onerror="this.src='https://via.placeholder.com/60'">
+              <div class="developer-details">
+                <div class="developer-name">${e.name || '—'}</div>
+                <div class="developer-homes">${e.homes} Units</div>
+                <div class="developer-amount">${amt}</div>
+              </div>
+            `;
+            container.appendChild(card);
+          });
+          return;
+        }
+        
+        dataList.forEach(function(e, i) {
+          var amt = '₱' + Number(e.amount).toLocaleString('en-PH', {minimumFractionDigits:2});
+          var medal = i < 3 ? medals[i] + ' ' : '';
+          var card = document.createElement('div');
+          card.className = 'recent-card';
+          card.innerHTML = `
+            <img src="${e.picture || 'https://via.placeholder.com/48'}" onerror="this.src='https://via.placeholder.com/48'">
+            <div class="recent-details">
+              <div class="agent-name">${medal + e.name}</div>
+              ${e.team ? '<div class="team-name">' + e.team + '</div>' : ''}
+              <div class="info">💰 ${amt}</div>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      };
+
+      var functionMap = {
+        'agents': 'getTopAgents',
+        'supervisors': 'getTopSupervisors',
+        'managers': 'getTopManagers',
+        'projects': 'getTopProjects',
+        'developers': 'getTopDevelopers'
+      };
+      
+      if (functionMap[type]) {
+        google.script.run
+          .withSuccessHandler(handler)
+          .withFailureHandler(function(error) {
+            console.error('Error loading top list:', error);
+            container.innerHTML = '<p class="empty-state">Error loading data</p>';
+          })
+          [functionMap[type]](month, year, team);
+      }
+    }
+
+    // Export to JPG
+    function exportSalesDashboard() {
+      var exportBtn = document.getElementById('sd-export-button');
+      if (!exportBtn) return;
+      
+      exportBtn.style.display = 'none';
+      
+      var dashboard = document.querySelector('.sales-dashboard-wrapper');
+      if (!dashboard) return;
+      
+      if (typeof html2canvas !== 'undefined') {
+        html2canvas(dashboard, {
+          useCORS: true,
+          logging: false,
+          scale: 2,
+          backgroundColor: '#f9fafb'
+        }).then(function(canvas) {
+          var link = document.createElement('a');
+          link.download = 'sales-dashboard-export.jpg';
+          link.href = canvas.toDataURL('image/jpeg', 0.9);
+          link.click();
+          link.remove();
+          exportBtn.style.display = 'inline-flex';
+        }).catch(function() {
+          exportBtn.style.display = 'inline-flex';
+        });
+      } else {
+        // Load html2canvas dynamically
+        var script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        script.onload = function() {
+          html2canvas(dashboard, {
+            useCORS: true,
+            logging: false,
+            scale: 2,
+            backgroundColor: '#f9fafb'
+          }).then(function(canvas) {
+            var link = document.createElement('a');
+            link.download = 'sales-dashboard-export.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 0.9);
+            link.click();
+            link.remove();
+            exportBtn.style.display = 'inline-flex';
+          });
+        };
+        document.head.appendChild(script);
+        exportBtn.style.display = 'inline-flex';
+      }
+    }
+
+    // ── Add event listeners ──
+    if (monthFilter) monthFilter.addEventListener('change', loadSalesDashboard);
+    if (yearFilter) yearFilter.addEventListener('change', loadSalesDashboard);
+    if (teamFilter) teamFilter.addEventListener('change', loadSalesDashboard);
+    if (viewSelector) viewSelector.addEventListener('change', loadSalesDashboard);
+    if (exportBtn) exportBtn.addEventListener('click', exportSalesDashboard);
+
+    // Expose a refresh hook so code outside this component (e.g. the main
+    // dashboard's year selector) can trigger a re-fetch + re-draw — this
+    // includes the pie chart, which otherwise never redraws after an
+    // external year change since it's only ever drawn from inside
+    // loadSalesSummary() below.
+    window.refreshSalesDashboard = loadSalesDashboard;
+
+    // Load initial data
+    console.log('Loading initial dashboard data...');
+    loadSalesDashboard();
+  }
+
+  // Auto-initialize when the script loads
+  console.log('SaleshDasboard script loaded, initializing...');
+  setTimeout(window.initSalesDashboard, 200);
+})();
+</script>

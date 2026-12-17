@@ -1,0 +1,429 @@
+<!-- ── FLOATING CHATBOT WIDGET ── -->
+<div class="chat-widget" id="chatWidget">
+  <!-- Chat Bubble Button -->
+  <button class="chat-toggle" id="chatToggle" aria-label="Open chat">
+    <svg class="chat-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+    </svg>
+    <svg class="chat-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 6L6 18M6 6l12 12"/>
+    </svg>
+    <span class="chat-badge" id="chatBadge">1</span>
+  </button>
+
+  <!-- Chat Panel -->
+  <div class="chat-panel" id="chatPanel">
+    <!-- Header -->
+    <div class="chat-panel-header">
+      <div class="chat-header-left">
+        <div class="chat-avatar-circle">
+          <span>🤖</span>
+        </div>
+        <div>
+          <div class="chat-header-title">Commission Bot</div>
+          <div class="chat-header-status">
+            <span class="status-dot"></span>
+            Online
+          </div>
+        </div>
+      </div>
+      <button class="chat-close-btn" id="chatCloseBtn" aria-label="Close chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chatMessages">
+      <!-- Messages will be added here -->
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="chat-quick-actions" id="chatQuickActions">
+      <button class="quick-btn" onclick="sendWidgetQuickQuery('Show me the overall performance')">📊 Overview</button>
+      <button class="quick-btn" onclick="sendWidgetQuickQuery('Who are the top performers?')">🏆 Top</button>
+      <button class="quick-btn" onclick="sendWidgetQuickQuery('Show me monthly trends')">📈 Trends</button>
+      <button class="quick-btn" onclick="sendWidgetQuickQuery('How much commission is still pending?')">💸 Pending</button>
+      <button class="quick-btn" onclick="sendWidgetQuickQuery('Check for data issues')">⚠️ Data Issues</button>
+      <button class="quick-btn" onclick="sendWidgetQuickQuery('Help')">❓ Help</button>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-area">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Type your question..." />
+      <button class="chat-send-btn" id="chatSendBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+      <!-- ══ Chatbot Tab ══ -->
+      <div id="page-chatbot" class="page">
+        <div class="section-header">
+          <div>
+            <h2>🤖 Commission Bot</h2>
+            <p>Ask questions about agents, developers, commissions, and performance</p>
+          </div>
+          <div class="year-selector">
+            <label>📅 Year:</label>
+            <select id="chatbot-year" onchange="syncChatbotYear()">
+              <!-- Options populated by JavaScript -->
+            </select>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-head">
+            <h3>💬 Chat</h3>
+            <button class="btn btn-sm btn-secondary" onclick="clearChat()">🗑️ Clear Chat</button>
+          </div>
+          <div class="card-body">
+            <!-- Chat Messages Container -->
+            <div id="chat-messages" style="height:400px; overflow-y:auto; padding:8px 12px; background:var(--gray-50); border-radius:8px; margin-bottom:12px; display:flex; flex-direction:column;">
+              <!-- Messages will be added here dynamically -->
+            </div>
+            
+            <!-- Quick Actions -->
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+              <button class="btn btn-sm btn-outline" onclick="sendQuickQuery('Show me the overall performance')">📊 Overview</button>
+              <button class="btn btn-sm btn-outline" onclick="sendQuickQuery('Who are the top performers?')">🏆 Top Performers</button>
+              <button class="btn btn-sm btn-outline" onclick="sendQuickQuery('Show me monthly trends')">📈 Trends</button>
+              <button class="btn btn-sm btn-outline" onclick="sendQuickQuery('Help')">❓ Help</button>
+            </div>
+            
+            <!-- Input Area -->
+            <div style="display:flex; gap:10px;">
+              <input type="text" id="chat-input" placeholder="Type your question here..." 
+                    style="flex:1; padding:10px 14px; border:1.5px solid var(--gray-200); border-radius:8px; font-family:inherit; font-size:14px; outline:none;"
+                    onkeypress="if(event.key==='Enter') sendChatMessage()" />
+              <button class="btn btn-primary" onclick="sendChatMessage()">Send</button>
+            </div>
+            
+            <div style="margin-top:8px; font-size:11px; color:var(--gray-600);">
+              💡 Try: "Show summary for [agent name]" • "Compare Agent A and Agent B" • "What's the company summary?"
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+<script>
+// ── FLOATING CHAT WIDGET ──
+
+// ── DOM Elements ──
+const chatWidget = document.getElementById('chatWidget');
+const chatToggle = document.getElementById('chatToggle');
+const chatCloseBtn = document.getElementById('chatCloseBtn');
+const chatPanel = document.getElementById('chatPanel');
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const chatSendBtn = document.getElementById('chatSendBtn');
+const chatBadge = document.getElementById('chatBadge');
+
+let isWidgetOpen = false;
+let widgetChatHistory = [];
+const MAX_CHAT_HISTORY_TURNS = 6; // last ~3 exchanges, enough for follow-up context without bloating the request
+
+// ── Toggle Widget ──
+function toggleWidget() {
+  isWidgetOpen = !isWidgetOpen;
+  chatWidget.classList.toggle('active', isWidgetOpen);
+  
+  if (isWidgetOpen) {
+    chatBadge.classList.add('hidden');
+    setTimeout(() => chatInput.focus(), 300);
+    
+    // Show welcome message if empty
+    if (chatMessages.children.length === 0) {
+      addWidgetMessage('bot', '👋 Welcome! I\'m your Commission Bot. Ask me about:\n\n• 📊 Overall performance\n• 👤 Specific agents or developers\n• 📈 Monthly trends\n• 🏆 Top performers\n• 💰 Financial summaries');
+    }
+  }
+}
+
+// ── Open Widget ──
+function openWidget() {
+  if (!isWidgetOpen) toggleWidget();
+}
+
+// ── Close Widget ──
+function closeWidget() {
+  if (isWidgetOpen) toggleWidget();
+}
+
+// ── Add Message ──
+function addWidgetMessage(type, text) {
+  const div = document.createElement('div');
+  div.className = 'chat-message ' + type;
+  
+  let formattedText = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/• /g, '<br>• ')
+    .replace(/\n/g, '<br>');
+  
+  div.innerHTML = `
+    <div class="msg-avatar">${type === 'user' ? '👤' : '🤖'}</div>
+    <div class="msg-bubble">${formattedText}</div>
+  `;
+  
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// ── Typing Indicator ──
+function showTyping() {
+  const existing = document.querySelector('.typing-indicator-wrapper');
+  if (existing) existing.remove();
+  
+  const div = document.createElement('div');
+  div.className = 'chat-message bot typing-indicator-wrapper';
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-bubble">
+      <span class="typing-indicator">
+        <span></span><span></span><span></span>
+      </span>
+    </div>
+  `;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.querySelector('.typing-indicator-wrapper');
+  if (el) el.remove();
+}
+
+// ── Send Message ──
+function sendWidgetMessage() {
+  const message = chatInput.value.trim();
+  if (!message || isProcessing) return;  // Uses the global isProcessing
+  
+  chatInput.value = '';
+  addWidgetMessage('user', message);
+  isProcessing = true;
+  chatSendBtn.disabled = true;
+  
+  const year = document.getElementById('chatbot-year')?.value || new Date().getFullYear();
+  const historyToSend = widgetChatHistory.slice(-MAX_CHAT_HISTORY_TURNS);
+  
+  showTyping();
+  
+  API.chatWithBot(message, year, historyToSend)
+    .then(function(response) {
+      hideTyping();
+      addWidgetMessage('bot', response);
+      widgetChatHistory.push({ role: 'user', content: message });
+      widgetChatHistory.push({ role: 'bot', content: response });
+      widgetChatHistory = widgetChatHistory.slice(-MAX_CHAT_HISTORY_TURNS);
+      isProcessing = false;
+      chatSendBtn.disabled = false;
+    })
+    .catch(function(error) {
+      hideTyping();
+      addWidgetMessage('bot', '❌ Sorry, I encountered an error: ' + error.message);
+      isProcessing = false;
+      chatSendBtn.disabled = false;
+    });
+}
+
+// ── Send Quick Query ──
+function sendWidgetQuickQuery(query) {
+  chatInput.value = query;
+  sendWidgetMessage();
+}
+
+// ── Clear Chat ──
+function clearWidgetChat() {
+  chatMessages.innerHTML = '';
+  widgetChatHistory = [];
+  addWidgetMessage('bot', '👋 Chat cleared! Ask me anything about commissions and performance.');
+}
+
+// ── Event Listeners ──
+chatToggle.addEventListener('click', toggleWidget);
+chatCloseBtn.addEventListener('click', closeWidget);
+
+chatSendBtn.addEventListener('click', sendWidgetMessage);
+chatInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendWidgetMessage();
+  }
+});
+
+// ── Close on Escape ──
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && isWidgetOpen) {
+    closeWidget();
+  }
+});
+
+// ── Click outside to close ──
+document.addEventListener('click', function(e) {
+  if (isWidgetOpen && !chatWidget.contains(e.target)) {
+    closeWidget();
+  }
+});
+
+// ── Initialize Welcome Message ──
+function initChatWidget() {
+  // Show badge if there's a welcome message
+  setTimeout(() => {
+    if (chatMessages.children.length === 0) {
+      chatBadge.classList.remove('hidden');
+    }
+  }, 1000);
+}
+
+// Call on load
+initChatWidget();
+
+// ── Expose functions globally ──
+window.sendWidgetMessage = sendWidgetMessage;
+window.sendWidgetQuickQuery = sendWidgetQuickQuery;
+window.clearWidgetChat = clearWidgetChat;
+window.openWidget = openWidget;
+window.closeWidget = closeWidget;
+window.toggleWidget = toggleWidget;
+
+
+// ── Chatbot Functions ──
+
+let chatHistory = [];
+let isProcessing = false;
+
+// ── Send Chat Message ──
+function sendChatMessage() {
+  const input = document.getElementById('chat-input');
+  const message = input.value.trim();
+  if (!message || isProcessing) return;
+  
+  input.value = '';
+  addMessage('user', message);
+  isProcessing = true;
+  
+  const year = document.getElementById('chatbot-year').value;
+  const historyToSend = chatHistory.slice(-MAX_CHAT_HISTORY_TURNS);
+  
+  showTypingIndicator();
+  
+  API.chatWithBot(message, year, historyToSend)
+    .then(function(response) {
+      hideTypingIndicator();
+      addMessage('bot', response);
+      chatHistory.push({ role: 'user', content: message });
+      chatHistory.push({ role: 'bot', content: response });
+      chatHistory = chatHistory.slice(-MAX_CHAT_HISTORY_TURNS);
+      isProcessing = false;
+    })
+    .catch(function(error) {
+      hideTypingIndicator();
+      addMessage('bot', '❌ Sorry, I encountered an error: ' + error.message);
+      isProcessing = false;
+    });
+}
+
+// ── Send Quick Query ──
+function sendQuickQuery(query) {
+  document.getElementById('chat-input').value = query;
+  sendChatMessage();
+}
+
+// ── Add Message to Chat ──
+function addMessage(type, text) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-message ' + type;
+  
+  // Format the message
+  let formattedText = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/• /g, '<br>• ')
+    .replace(/\n/g, '<br>');
+  
+  div.innerHTML = `
+    <div class="chat-avatar">${type === 'user' ? '👤' : '🤖'}</div>
+    <div class="chat-bubble ${type}">${formattedText}</div>
+  `;
+  
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── Typing Indicator ──
+function showTypingIndicator() {
+  const container = document.getElementById('chat-messages');
+  const existing = document.querySelector('.typing-indicator');
+  if (existing) existing.remove();
+  
+  const div = document.createElement('div');
+  div.className = 'chat-message bot typing-indicator';
+  div.innerHTML = `
+    <div class="chat-avatar">🤖</div>
+    <div class="chat-bubble">
+      <span class="typing-dots">
+        <span></span><span></span><span></span>
+      </span>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTypingIndicator() {
+  const indicator = document.querySelector('.typing-indicator');
+  if (indicator) indicator.remove();
+}
+
+// ── Clear Chat ──
+function clearChat() {
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  chatHistory = [];
+  addMessage('bot', '👋 Chat cleared! Ask me anything about commissions and performance.');
+}
+
+// ── Sync Chatbot Year ──
+function syncChatbotYear() {
+  const dashboardYear = document.getElementById('dashboard-year');
+  const chatbotYear = document.getElementById('chatbot-year');
+  const yearSelect = document.getElementById('chatbot-year');
+  if (dashboardYear && dashboardYear.value !== chatbotYear.value) {
+    dashboardYear.value = chatbotYear.value;
+    if (typeof loadDashboard === 'function') {
+      loadDashboard();
+    }
+  }
+}
+
+// ── Initialize Chatbot Year Dropdown ──
+function initializeChatbotYearDropdown() {
+  const currentYear = new Date().getFullYear();
+  const select = document.getElementById('chatbot-year');
+  if (!select) return;
+  
+  select.innerHTML = '';
+  for (let year = 2020; year <= currentYear; year++) {
+    const option = document.createElement('option');
+    option.value = year;
+    option.textContent = year;
+    if (year === currentYear || year === 2026) option.selected = true;
+    select.appendChild(option);
+  }
+}
+
+// ── Initialize Chatbot Welcome Message ──
+function initializeChatbotWelcome() {
+  const chatMessages = document.getElementById('chat-messages');
+  if (chatMessages && chatMessages.children.length === 0) {
+    addMessage('bot', '👋 Welcome! I\'m your Commission Bot. Ask me about:\n\n• 📊 Overall performance\n• 👤 Specific agents or developers\n• 📈 Monthly trends and growth\n• 🏆 Top performers\n• 💰 Financial summaries\n\nJust type your question below! 😊');
+  }
+}
+
+</script>

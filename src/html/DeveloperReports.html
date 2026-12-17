@@ -1,0 +1,153 @@
+<style>
+#page-developer-reports{color:#18213a}#page-developer-reports .dr-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-bottom:20px;position:sticky;left:0}#page-developer-reports h2{font-size:21px;font-weight:800;color:var(--blue);letter-spacing:-.4px}#page-developer-reports .dr-muted{color:#64748b;font-size:13px;line-height:1.5;margin-top:2px}#page-developer-reports .dr-filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end;background:white;padding:20px;border:1px solid var(--gray-200);border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:20px;position:sticky;left:0}#page-developer-reports label{display:grid;gap:7px;font-size:12px;font-weight:600}#page-developer-reports select{min-width:150px;max-width:100%;padding:10px;border:1px solid #d8deeb;border-radius:8px;background:white}#page-developer-reports .dr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0;position:sticky;left:0}#page-developer-reports .dr-card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:20px;min-width:0}#page-developer-reports .dr-card:has(.dr-table-wrap){width:max-content;min-width:100%;padding:0;overflow:hidden}#page-developer-reports .dr-card:has(.dr-table-wrap)>h3,#page-developer-reports .dr-card:has(.dr-table-wrap)>p.dr-muted{padding:16px 20px 0}#page-developer-reports .dr-card:has(.dr-table-wrap)>p.dr-muted{padding-bottom:14px}#page-developer-reports .dr-number{font-size:25px;font-weight:800;margin:12px 0 5px;overflow-wrap:anywhere}#page-developer-reports .dr-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:20px;position:sticky;left:0}#page-developer-reports h3{font-size:14px;margin-bottom:5px}#page-developer-reports .dr-chart{height:290px;position:relative;margin-top:16px}#page-developer-reports .dr-table-wrap{overflow:visible;margin-top:0}#page-developer-reports table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}#page-developer-reports th,#page-developer-reports td{padding:13px 12px;border-bottom:1px solid #edf0f5;text-align:right}#page-developer-reports th:first-child,#page-developer-reports td:first-child{text-align:left;padding-left:20px}#page-developer-reports th:last-child,#page-developer-reports td:last-child{padding-right:20px}#page-developer-reports th{background:#f7f8fc;color:#64748b}#page-developer-reports .dr-error{color:#b42318}#page-developer-reports .dr-note{padding:12px 0;font-size:12px;color:#64748b;line-height:1.7;position:sticky;left:0}@media(max-width:1000px){#page-developer-reports .dr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#page-developer-reports .dr-grid{grid-template-columns:1fr}}@media(max-width:550px){#page-developer-reports .dr-head{align-items:start;flex-direction:column}#page-developer-reports .dr-number{font-size:19px}}
+</style>
+<style>
+#page-developer-reports table:has(thead th:nth-child(n+7)) th,
+#page-developer-reports table:has(thead th:nth-child(n+7)) td {
+  padding:11px 10px;
+}
+#page-developer-reports table:has(thead th:nth-child(n+7)) th:first-child,
+#page-developer-reports table:has(thead th:nth-child(n+7)) td:first-child {
+  padding-left:16px;
+}
+#page-developer-reports table:has(thead th:nth-child(n+7)) th:last-child,
+#page-developer-reports table:has(thead th:nth-child(n+7)) td:last-child {
+  padding-right:16px;
+}
+</style>
+<div class="page" id="page-developer-reports">
+  <div class="dr-head"><div><h2>Developer Reports</h2><p class="dr-muted">A clear view of developer performance and project sales.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-secondary" id="dr-export" disabled>Export projects CSV</button><button class="btn btn-primary" id="dr-pdf" disabled>Download PDF</button></div></div>
+  <div class="dr-filters"><label>Sales year<select id="dr-year" aria-label="Sales year"></select></label><label>Developer<select id="dr-developer" aria-label="Developer"><option value="">All developers</option></select></label><button class="btn btn-primary" id="dr-refresh">Refresh report</button></div>
+  <p id="dr-status" class="dr-muted" role="status" aria-live="polite">Loading report…</p>
+  <div id="dr-results" hidden>
+    <div class="dr-kpis" id="dr-kpis"></div>
+    <div class="dr-grid"><section class="dr-card"><h3>Monthly sales activity</h3><p class="dr-muted">Reservations by month • number of sales</p><div class="dr-chart"><canvas id="dr-trend" role="img" aria-label="Monthly non-cancelled and cancelled sales"></canvas></div></section><section class="dr-card"><h3>Leading projects</h3><p class="dr-muted">Top 8 by non-cancelled TCP</p><div class="dr-chart"><canvas id="dr-project-chart" role="img" aria-label="Leading projects by TCP"></canvas></div></section></div>
+    <section class="dr-card"><h3>Projects & sales breakdown</h3><p class="dr-muted">Each project is grouped under its developer.</p><div class="dr-table-wrap"><table><thead><tr><th>Developer / Project</th><th>Total sales</th><th>Non-cancelled</th><th>Cancelled</th><th>Non-cancelled TCP</th><th>Cancelled TCP</th><th>Cancellation rate</th></tr></thead><tbody id="dr-projects"></tbody><tfoot id="dr-total"></tfoot></table></div></section>
+    <p class="dr-note">TCP = Total Contract Price. Non-cancelled includes ongoing, full commission and records with no status. Cancellations use explicit CANCELLED / CANCELED statuses, not row colors. Cancelled TCP uses the amount currently stored; blank or cleared amounts count as ₱0. Project counts include only projects found in the selected sales records. Monthly charts use reservation dates, not cancellation dates.</p>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const money = n => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:2}).format(n);
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let data, projects=[], charts=[], request=0;
+  const rpc = year => new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getDeveloperReportData(year));
+  function totals(rows){return rows.reduce((a,r)=>{a.total++;a[r.cancelled?'cancelled':'active']++;a[r.cancelled?'cancelledTCP':'activeTCP']+=r.tcp;return a;},{total:0,active:0,cancelled:0,activeTCP:0,cancelledTCP:0});}
+  function cells(t){return `<td>${t.total}</td><td>${t.active}</td><td>${t.cancelled}</td><td>${money(t.activeTCP)}</td><td>${money(t.cancelledTCP)}</td><td>${(t.total?t.cancelled/t.total*100:0).toFixed(1)}%</td>`;}
+  function render(){
+    if(!data)return;
+    const developer=$('dr-developer').value;
+    const rows=data.sales.filter(r=>!developer||r.developer===developer), t=totals(rows);
+    const groups=new Map(); rows.forEach(r=>{const key=JSON.stringify([r.developer,r.project]);if(!groups.has(key))groups.set(key,{developer:r.developer,project:r.project,rows:[]});groups.get(key).rows.push(r);});
+    projects=Array.from(groups.values()).map(p=>({...p,...totals(p.rows)})).sort((a,b)=>b.activeTCP-a.activeTCP||a.project.localeCompare(b.project));
+    $('dr-results').hidden=false;$('dr-export').disabled=!projects.length;$('dr-pdf').disabled=false;
+    const cards=[['Projects',projects.length,'With recorded sales'],['Non-cancelled sales',t.active,`${t.total} total reservations`],['Non-cancelled TCP',money(t.activeTCP),'Recorded contract value'],['Cancelled sales',t.cancelled,`${(t.total?t.cancelled/t.total*100:0).toFixed(1)}% cancellation rate`]];
+    $('dr-kpis').innerHTML=cards.map(c=>`<div class="dr-card"><span class="dr-muted">${c[0]}</span><div class="dr-number">${esc(c[1])}</div><span class="dr-muted">${esc(c[2])}</span></div>`).join('');
+    $('dr-projects').innerHTML=projects.map(p=>`<tr><td><strong>${esc(p.project)}</strong><br><span class="dr-muted">${esc(p.developer)}</span></td>${cells(p)}</tr>`).join('')||'<tr><td colspan="7" style="text-align:center">No sales found for this selection.</td></tr>';
+    $('dr-total').innerHTML=`<tr><th>Total</th>${cells(t)}</tr>`;
+    $('dr-status').className='dr-muted';
+    $('dr-status').textContent=`${developer||'All developers'} • ${data.year==='all'?'All years':data.year} • Updated ${new Date(data.updatedAt).toLocaleString('en-PH')}. ${data.warnings.join(' ')}${rows.some(r=>!r.month)?' Some invalid dates are excluded from the monthly chart.':''}`;
+    charts.forEach(c=>c.destroy());charts=[];
+    if(typeof Chart==='undefined'){$('dr-status').textContent+=' Charts could not load. All totals remain available in the table.';return;}
+    const months=[];const years=data.year==='all'?data.years.slice().sort():[data.year];years.forEach(y=>{for(let m=1;m<=12;m++)months.push(y+'-'+String(m).padStart(2,'0'));});
+    const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{grid:{display:false}}}};
+    charts.push(new Chart($('dr-trend'),{type:'bar',data:{labels:months,datasets:[{label:'Non-cancelled',data:months.map(m=>rows.filter(r=>r.month===m&&!r.cancelled).length),backgroundColor:'#3730a3',borderRadius:4},{label:'Cancelled',data:months.map(m=>rows.filter(r=>r.month===m&&r.cancelled).length),backgroundColor:'#f97373',borderRadius:4}]},options:common}));
+    const top=projects.slice(0,8);charts.push(new Chart($('dr-project-chart'),{type:'bar',data:{labels:top.map(p=>developer?p.project:p.developer+' / '+p.project),datasets:[{label:'Non-cancelled TCP',data:top.map(p=>p.activeTCP),backgroundColor:'#14b8a6',borderRadius:5}]},options:{...common,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>money(ctx.raw)}}},scales:{x:{beginAtZero:true,ticks:{callback:v=>'₱'+Intl.NumberFormat('en',{notation:'compact'}).format(v)}},y:{grid:{display:false}}}}}));
+  }
+  async function load(){
+    const token=++request;const selected=$('dr-year').value, developer=$('dr-developer').value;
+    $('dr-results').hidden=true;$('dr-export').disabled=true;$('dr-pdf').disabled=true;$('dr-refresh').disabled=true;$('dr-status').className='dr-muted';$('dr-status').textContent='Loading developer report…';
+    try{const result=await rpc(selected);if(token!==request)return;data=result;
+      $('dr-year').replaceChildren(...[...data.years,'all'].map(y=>new Option(y==='all'?'All years':y,y,false,y===data.year)));
+      $('dr-developer').replaceChildren(new Option('All developers',''),...data.developers.map(d=>new Option(d,d,false,d===developer)));render();
+    }catch(e){if(token===request){$('dr-status').className='dr-error';$('dr-status').textContent='Unable to load report: '+(e.message||e)+'. Use Refresh report to retry.';}}
+    finally{if(token===request)$('dr-refresh').disabled=false;}
+  }
+  $('dr-year').addEventListener('change',load);$('dr-developer').addEventListener('change',render);$('dr-refresh').addEventListener('click',load);
+  function downloadPdf(){
+    if(!data || $('dr-results').hidden)return;
+    const button=$('dr-pdf');button.disabled=true;button.textContent='Preparing PDF…';
+    try{
+      if(!window.jspdf || !window.jspdf.jsPDF)throw new Error('PDF library is unavailable. Reload the page and try again.');
+      const doc=new window.jspdf.jsPDF('l','mm','a4');
+      const developer=$('dr-developer').value||'All developers';
+      const year=data.year==='all'?'All years':data.year;
+      const t=totals(data.sales.filter(r=>!$('dr-developer').value||r.developer===$('dr-developer').value));
+      const cash=n=>'PHP '+Number(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const text=(value,x,y,size=9,bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.text(String(value),x,y);};
+      let y=0;
+      function header(section){
+        doc.setTextColor(34,38,137);text('Inner SPARC Realty | Developer Reports',15,17,17,true);
+        doc.setTextColor(71,85,105);doc.setFontSize(9);doc.setFont('helvetica','normal');
+        const selection=doc.splitTextToSize(developer+' | '+year,267);
+        doc.text(selection,15,25);
+        y=29+selection.length*4;
+        text('Data updated: '+new Date(data.updatedAt).toLocaleString('en-PH'),15,y,8);
+        y+=9;doc.setTextColor(24,33,58);text(section,15,y,12,true);y+=7;
+      }
+      function next(section){doc.addPage();header(section);}
+      function paragraph(value){
+        doc.setFont('helvetica','normal');doc.setFontSize(9);
+        const lines=doc.splitTextToSize(value,267);
+        lines.forEach(line=>{if(y>189)next('Report notes (continued)');text(line,15,y);y+=4.5;});y+=3;
+      }
+      header('Performance overview');
+      const cards=[['Projects',String(projects.length)],['Non-cancelled sales',String(t.active)],['Non-cancelled TCP',cash(t.activeTCP)],['Cancelled sales',String(t.cancelled)]];
+      cards.forEach((card,i)=>{const x=15+i*68;doc.setFillColor(245,247,252);doc.roundedRect(x,y,63,23,2,2,'F');text(card[0],x+4,y+7,8);text(card[1],x+4,y+16,card[1].length>20?10:12,true);});
+      y+=32;paragraph('Total reservations: '+t.total+' | Cancellation rate: '+(t.total?t.cancelled/t.total*100:0).toFixed(1)+'% | Cancelled TCP: '+cash(t.cancelledTCP));
+      const chartY=y;
+      if(charts.length===2){
+        charts.forEach((chart,i)=>{
+          // Finish animations before taking the chart image.
+          chart.stop();chart.update('none');
+          const x=15+i*137; text(i?'Leading projects by non-cancelled TCP':'Monthly sales activity (reservations)',x,chartY,10,true);
+          const canvas=chart.canvas;const width=130;const height=Math.min(83,width*canvas.height/canvas.width);
+          doc.addImage(chart.toBase64Image(),'PNG',x,chartY+5,width,height);
+        });
+      }else{paragraph('Charts unavailable. The complete project totals are included on the following pages.');}
+      next('Projects & sales breakdown');
+      const widths=[84,21,25,21,43,43,30], headings=['Developer / Project','Total sales','Non-cancelled','Cancelled','Non-cancelled TCP','Cancelled TCP','Cancel rate'];
+      function tableHeader(){
+        doc.setFillColor(34,38,137);doc.rect(15,y,267,12,'F');doc.setTextColor(255,255,255);
+        let x=15;headings.forEach((h,i)=>{doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize(h,widths[i]-4),x+2,y+4);x+=widths[i];});
+        doc.setTextColor(24,33,58);y+=12;
+      }
+      function tableRow(label,r,bold=false){
+        const values=[label,String(r.total),String(r.active),String(r.cancelled),cash(r.activeTCP),cash(r.cancelledTCP),(r.total?r.cancelled/r.total*100:0).toFixed(1)+'%'];
+        doc.setFontSize(8);doc.setFont('helvetica',bold?'bold':'normal');
+        const lines=values.map((v,i)=>doc.splitTextToSize(v,widths[i]-4));
+        // Continue very long names on another page without clipping a row.
+        while(lines.some(l=>l.length)){
+          if(y+9>190){next('Projects & sales breakdown (continued)');tableHeader();}
+          const available=Math.max(1,Math.floor((190-y-5)/3.7));
+          const count=Math.min(available,Math.max(...lines.map(l=>l.length)));
+          let x=15;lines.forEach((l,i)=>{doc.setFontSize(8);doc.setFont('helvetica',bold?'bold':'normal');doc.text(l.splice(0,count),x+2,y+5);x+=widths[i];});
+          y+=count*3.7+5;doc.setDrawColor(225,230,238);doc.line(15,y,282,y);
+        }
+      }
+      tableHeader();
+      projects.forEach(p=>tableRow(p.developer+' / '+p.project,p));
+      if(!projects.length){y+=8;text('No sales found for this selection.',17,y);y+=6;}
+      tableRow('TOTAL',t,true);
+      next('Report notes');
+      paragraph($('dr-results').querySelector('.dr-note').textContent.replace(/₱/g,'PHP '));
+      data.warnings.forEach(w=>paragraph(w));
+      if(data.sales.some(r=>(!$('dr-developer').value||r.developer===$('dr-developer').value)&&!r.month))paragraph('Some invalid reservation dates are excluded from the monthly chart.');
+      const pages=doc.getNumberOfPages();
+      for(let p=1;p<=pages;p++){doc.setPage(p);doc.setTextColor(100,116,139);text('Developer Reports | '+year,15,202,8);doc.text('Page '+p+' of '+pages,282,202,{align:'right'});}
+      const name=developer.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,70)||'developer';
+      doc.save('developer-report-'+data.year+'-'+name+'.pdf');
+    }catch(e){$('dr-status').className='dr-error';$('dr-status').textContent='Unable to download PDF: '+(e.message||e);}
+    finally{button.disabled=false;button.textContent='Download PDF';}
+  }
+  $('dr-pdf').addEventListener('click',downloadPdf);
+  $('dr-export').addEventListener('click',()=>{
+    const quote=v=>'"'+String(typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"';
+    const rows=[['Developer','Project','Total sales','Non-cancelled','Cancelled','Non-cancelled TCP','Cancelled TCP','Cancellation rate (%)'],...projects.map(p=>[p.developer,p.project,p.total,p.active,p.cancelled,p.activeTCP,p.cancelledTCP,p.cancelled/p.total*100])];
+    const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='developer-project-report-'+data.year+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  load();
+})();
+</script>
